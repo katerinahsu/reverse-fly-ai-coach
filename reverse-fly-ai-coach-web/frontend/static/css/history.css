@@ -1,0 +1,497 @@
+
+/* 整體版面 */
+
+.history-container {
+    width: 100%;
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 24px;
+}
+
+.history-header {
+    padding-bottom: 18px;
+    margin-bottom: 24px;
+    border-bottom: 2px solid var(--pink);
+}
+
+.history-header h1 {
+    color: var(--green);
+    font-size: 30px;
+}
+
+.history-header p {
+    color: var(--muted);
+}
+
+.history-container .demo-notice {
+    margin-bottom: 18px;
+}
+
+
+/* 連續訓練紀錄 */
+
+.streak-card {
+    background: var(--light-green);
+    padding: 26px;
+    border-radius: 24px;
+    margin-bottom: 16px;
+}
+
+.streak-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid #C5DED7;
+}
+
+.streak-header p {
+    color: var(--muted);
+}
+
+.streak-header h2 {
+    color: var(--green);
+    font-size: 46px;
+}
+
+.streak-header small {
+    font-size: 20px;
+}
+
+.longest-streak {
+    text-align: right;
+}
+
+.longest-streak h3 {
+    color: var(--green);
+    font-size: 26px;
+}
+
+.weekly-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 20px;
+}
+
+.week-day {
+    text-align: center;
+    color: var(--muted);
+}
+
+.week-circle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 38px;
+    height: 38px;
+
+    margin: 10px auto 0;
+
+    border-radius: 50%;
+
+    background: #D0E2DC;
+    color: #78928A;
+
+    font-weight: bold;
+}
+
+.week-circle.active {
+    background: var(--green);
+    color: white;
+}
+
+.weekly-message {
+    text-align: center;
+    color: var(--muted);
+    font-size: 14px;
+    margin-top: 18px;
+}
+
+
+/* 累積統計 */
+
+.history-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.history-stats article {
+    border-radius: 18px;
+    padding: 22px 8px;
+    text-align: center;
+}
+
+.pink-card {
+    background: var(--light-pink);
+}
+
+.green-card {
+    background: var(--light-green);
+}
+
+.history-stats p {
+    color: var(--muted);
+    font-size: 14px;
+    margin-bottom: 10px;
+}
+
+.history-stats h2 {
+    color: var(--green);
+    font-size: 27px;
+}
+
+
+/* 共用白色卡片 */
+
+.history-card {
+    padding: 24px;
+    margin-bottom: 20px;
+
+    background: white;
+
+    border: 1px solid var(--border);
+    border-radius: 22px;
+}
+
+.history-card h2,
+.history-list-section > h2 {
+    color: var(--green);
+    font-size: 22px;
+    margin-bottom: 18px;
+}
+
+
+/* 月曆切換 */
+
+.calendar-navigation {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.calendar-navigation button {
+    width: 42px;
+    height: 42px;
+
+    border: none;
+    border-radius: 12px;
+
+    background: var(--light-green);
+    color: var(--green);
+
+    font-size: 28px;
+}
+
+.calendar-navigation h3 {
+    color: var(--green);
+    font-size: 21px;
+}
+
+
+/* 月曆日期 */
+
+.calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.calendar-grid > span {
+    text-align: center;
+    color: var(--muted);
+    padding-bottom: 8px;
+}
+
+.calendar-day {
+    min-width: 0;
+    min-height: 48px;
+
+    border: 2px solid transparent;
+    border-radius: 10px;
+
+    background: #F3F3F3;
+    color: var(--text);
+
+    font-size: 17px;
+}
+
+.calendar-day.trained {
+    background: var(--green);
+    color: white;
+}
+
+.calendar-day.today {
+    font-weight: bold;
+}
+
+.calendar-day.selected {
+    border-color: var(--dark-pink);
+}
+
+.calendar-day:disabled {
+    opacity: 0.4;
+}
+
+.calendar-legend {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin: 18px 0;
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.legend-dot {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    margin-right: 4px;
+}
+
+.legend-dot.trained {
+    background: var(--green);
+}
+
+.legend-dot.untrained {
+    background: #DDDDDD;
+}
+
+.selected-date-record {
+    border-top: 1px solid var(--border);
+    padding-top: 18px;
+}
+
+.date-heading {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.date-heading strong {
+    color: var(--green);
+}
+
+
+/* 圖表篩選按鈕 */
+
+.filter-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.filter-group button {
+    border: none;
+    border-radius: 24px;
+
+    padding: 9px 18px;
+
+    background: #F2F2F2;
+    color: var(--muted);
+}
+
+.filter-group button.active {
+    background: var(--green);
+    color: white;
+}
+
+
+/* SVG 趨勢圖 */
+
+.chart-container {
+    width: 100%;
+    overflow-x: auto;
+    margin-top: 20px;
+}
+
+#trend-chart {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.chart-note {
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 12px;
+}
+
+
+/* 歷史訓練清單 */
+
+.history-record {
+    background: var(--light-green);
+
+    padding: 18px;
+    border-radius: 16px;
+
+    margin-bottom: 12px;
+}
+
+.history-record summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+
+    cursor: pointer;
+    font-weight: bold;
+    list-style: none;
+}
+
+.history-record summary::-webkit-details-marker {
+    display: none;
+}
+
+.record-arrow {
+    color: var(--green);
+    font-size: 20px;
+}
+
+.history-record[open] .record-arrow {
+    transform: rotate(90deg);
+}
+
+.record-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 14px;
+}
+
+.record-stats p {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.record-stats strong {
+    display: block;
+    margin-top: 5px;
+    font-size: 18px;
+}
+
+.error-value {
+    color: var(--dark-pink);
+}
+
+.record-details {
+    border-top: 1px solid #C5DED7;
+    margin-top: 16px;
+    padding-top: 14px;
+}
+
+.record-detail-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 5px 0;
+    font-size: 14px;
+}
+
+.empty-record {
+    padding: 20px;
+    color: var(--muted);
+    text-align: center;
+}
+
+
+/* 返回首頁 */
+
+.back-button {
+    display: block;
+    text-align: center;
+
+    margin: 20px 0;
+    padding: 15px;
+
+    border-radius: 14px;
+    background: var(--light-pink);
+
+    color: var(--text);
+    font-weight: bold;
+}
+
+
+/* 手機版 */
+
+@media (max-width: 600px) {
+
+    .history-container {
+        padding: 18px 12px;
+    }
+
+    .history-card,
+    .streak-card {
+        padding: 18px 14px;
+    }
+
+    .streak-header h2 {
+        font-size: 34px;
+    }
+
+    .streak-header p {
+        font-size: 13px;
+    }
+
+    .week-circle {
+        width: 30px;
+        height: 30px;
+    }
+
+    .history-stats {
+        gap: 8px;
+    }
+
+    .history-stats article {
+        padding: 16px 5px;
+    }
+
+    .history-stats p {
+        font-size: 12px;
+    }
+
+    .history-stats h2 {
+        font-size: 21px;
+    }
+
+    .calendar-grid {
+        gap: 4px;
+    }
+
+    .calendar-day {
+        min-height: 40px;
+        font-size: 15px;
+        padding: 0;
+    }
+
+    .calendar-navigation h3 {
+        font-size: 18px;
+    }
+
+    .filter-group button {
+        padding: 8px 12px;
+        font-size: 13px;
+    }
+
+    .record-stats strong {
+        font-size: 16px;
+    }
+
+    .record-stats p {
+        font-size: 12px;
+    }
+}
+.history-record details[open] .record-arrow {
+    transform: rotate(90deg);
+}

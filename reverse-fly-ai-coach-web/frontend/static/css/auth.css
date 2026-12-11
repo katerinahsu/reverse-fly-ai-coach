@@ -1,0 +1,255 @@
+
+/* 整體背景 */
+
+.auth-page {
+    min-height: 100vh;
+    min-height: 100dvh;
+
+    display: flex;
+    flex-direction: column;
+
+    align-items: center;
+    justify-content: center;
+
+    padding: 32px 18px;
+
+    background: linear-gradient(
+        145deg,
+        #FFF0F6,
+        #FFFBFD 50%,
+        #E2F3EE
+    );
+}
+
+
+/* 網站標題 */
+
+.auth-brand {
+    text-align: center;
+    margin-bottom: 28px;
+}
+
+.brand-logo {
+    display: flex;
+
+    align-items: center;
+    justify-content: center;
+
+    width: 72px;
+    height: 72px;
+
+    margin: 0 auto 16px;
+
+    background: var(--green);
+    color: white;
+
+    border-radius: 22px;
+}
+
+.brand-logo svg {
+    width: 40px;
+    height: 40px;
+}
+
+.auth-brand h1 {
+    font-size: clamp(25px, 5vw, 34px);
+    color: var(--green);
+}
+
+.auth-brand p {
+    color: var(--muted);
+    font-size: 16px;
+}
+
+
+/* 白色登入及註冊方框 */
+
+.auth-card {
+    width: 100%;
+    max-width: 480px;
+
+    padding: 32px;
+
+    background: var(--white);
+    border: 1px solid #EED7E2;
+    border-radius: 26px;
+
+    box-shadow: var(--shadow);
+}
+
+
+/* 上方切換按鈕 */
+
+.auth-tabs {
+    display: flex;
+    gap: 10px;
+
+    margin-bottom: 24px;
+}
+
+.auth-tab {
+    padding: 10px 22px;
+
+    border-radius: 30px;
+
+    color: #999;
+    font-weight: bold;
+
+    text-align: center;
+}
+
+.auth-tab.active {
+    background: #F2F2F2;
+    color: #222;
+}
+
+
+/* 標題及說明 */
+
+.auth-card h2 {
+    color: var(--green);
+    font-size: 28px;
+    margin-bottom: 8px;
+}
+
+.auth-description {
+    color: var(--muted);
+    margin-bottom: 24px;
+}
+
+
+/* 表單 */
+
+.form-group {
+    margin-bottom: 20px;
+}
+
+.form-group label {
+    display: block;
+
+    margin-bottom: 8px;
+
+    font-weight: 600;
+    font-size: 16px;
+}
+
+.form-group input {
+    width: 100%;
+
+    padding: 15px 16px;
+
+    border: 1px solid var(--border);
+    border-radius: 12px;
+
+    background: #FFFFFF;
+    color: var(--text);
+
+    font-size: 16px;
+}
+
+.form-group input:focus {
+    outline: none;
+
+    border-color: var(--green);
+
+    box-shadow:
+        0 0 0 3px rgba(0, 131, 117, 0.1);
+}
+
+
+/* 密碼顯示及隱藏 */
+
+.password-wrapper {
+    position: relative;
+}
+
+.password-wrapper input {
+    padding-right: 65px;
+}
+
+.toggle-password {
+    position: absolute;
+
+    right: 12px;
+    top: 50%;
+
+    transform: translateY(-50%);
+
+    border: none;
+    background: transparent;
+
+    color: var(--green);
+    font-size: 14px;
+}
+
+
+/* 登入錯誤提示 */
+
+.form-message {
+    margin-bottom: 16px;
+    padding: 12px;
+
+    background: var(--light-pink);
+    color: var(--dark-pink);
+
+    border-radius: 10px;
+    font-size: 14px;
+}
+
+.form-message.success {
+    background: var(--light-green);
+    color: var(--green);
+}
+
+
+/* 下方註冊或登入連結 */
+
+.auth-footer {
+    margin-top: 22px;
+    text-align: center;
+    color: var(--muted);
+}
+
+.auth-footer a {
+    margin-left: 8px;
+
+    color: var(--dark-pink);
+    font-weight: bold;
+}
+
+.auth-card .demo-notice {
+    margin-bottom: 18px;
+}
+
+.page-footer {
+    margin-top: 22px;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+
+/* 手機版 */
+
+@media (max-width: 480px) {
+    .auth-page {
+        justify-content: flex-start;
+        padding-top: 30px;
+    }
+
+    .auth-card {
+        padding: 24px 20px;
+    }
+
+    .auth-card h2 {
+        font-size: 25px;
+    }
+
+    .auth-tabs {
+        gap: 6px;
+    }
+
+    .auth-tab {
+        flex: 1;
+        padding: 10px;
+    }
+}

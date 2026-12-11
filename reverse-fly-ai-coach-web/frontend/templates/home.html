@@ -1,0 +1,253 @@
+
+<!DOCTYPE html>
+<html lang="zh-Hant">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>首頁｜俯身飛鳥 AI 教練</title>
+
+    <link rel="stylesheet" href="../static/css/common.css">
+    <link rel="stylesheet" href="../static/css/home.css">
+</head>
+
+<body>
+
+    <main class="home-container">
+
+        <!-- 共用 SVG 圖示 -->
+
+        <svg xmlns="http://www.w3.org/2000/svg"
+             width="0"
+             height="0"
+             style="position:absolute"
+             aria-hidden="true">
+
+            <symbol id="icon-dumbbell" viewBox="0 0 24 24">
+                <path d="M6 12h12"/>
+                <rect x="3" y="7" width="3" height="10" rx="1"/>
+                <rect x="18" y="7" width="3" height="10" rx="1"/>
+                <path d="M1 10v4M23 10v4"/>
+            </symbol>
+
+            <symbol id="icon-flame" viewBox="0 0 24 24">
+                <path d="M12 2c1 5 8 7 8 13a8 8 0 0 1-16 0c0-3 2-6 5-8-1 4 1 5 2 5 3-3 1-7 1-10z"/>
+            </symbol>
+
+            <symbol id="icon-calendar" viewBox="0 0 24 24">
+                <rect x="3" y="5" width="18" height="16" rx="2"/>
+                <path d="M7 2v6M17 2v6M3 10h18M8 15l3 3 5-5"/>
+            </symbol>
+
+            <symbol id="icon-activity" viewBox="0 0 24 24">
+                <rect x="3" y="3" width="18" height="18" rx="4"/>
+                <path d="M5 14h3l3-5 3 7 3-4h2"/>
+            </symbol>
+
+            <symbol id="icon-chart" viewBox="0 0 24 24">
+                <path d="M3 17l6-6 4 4 8-10M4 21v-2M9 21v-5M14 21v-3M19 21v-9"/>
+            </symbol>
+
+            <symbol id="icon-clipboard" viewBox="0 0 24 24">
+                <rect x="5" y="5" width="14" height="16" rx="2"/>
+                <rect x="9" y="3" width="6" height="4" rx="1"/>
+                <path d="M9 11h6M9 15h6M9 18h4"/>
+            </symbol>
+
+            <symbol id="icon-logout" viewBox="0 0 24 24">
+                <path d="M10 17l5-5-5-5M15 12H3M14 3h6a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1h-6"/>
+            </symbol>
+
+        </svg>
+
+
+        <!-- 頁首 -->
+
+        <header class="home-header">
+
+            <div class="home-brand">
+
+                <svg class="home-icon" aria-hidden="true">
+                    <use href="#icon-dumbbell"/>
+                </svg>
+
+                <div>
+                    <h1>俯身飛鳥 AI 教練</h1>
+                    <p>Reverse Fly AI Coach</p>
+                </div>
+
+            </div>
+
+            <button class="logout-button"
+                    id="logout-button"
+                    type="button">
+
+                <svg class="home-icon" aria-hidden="true">
+                    <use href="#icon-logout"/>
+                </svg>
+
+                登出
+
+            </button>
+
+        </header>
+
+
+        <!-- 展示模式通知 -->
+
+        <p class="demo-notice"
+           id="demo-notice"
+           hidden>
+
+            前端展示模式・以下訓練數據為示範資料
+
+        </p>
+
+        <p id="home-message"
+           class="demo-notice"
+           role="status"
+           hidden>
+        </p>
+
+
+        <!-- 歡迎區域 -->
+
+        <section class="welcome-card">
+
+            <h2>
+                歡迎回來，<span id="username">使用者</span>！
+            </h2>
+
+            <p>今天準備好開始訓練了嗎？</p>
+
+        </section>
+
+
+        <!-- 個人訓練統計 -->
+
+        <section class="home-stats">
+
+            <article class="home-stat pink-stat">
+
+                <svg class="home-icon" aria-hidden="true">
+                    <use href="#icon-flame"/>
+                </svg>
+
+                <p>連續訓練</p>
+
+                <h2>
+                    <span id="current-streak">--</span> 天
+                </h2>
+
+            </article>
+
+            <article class="home-stat green-stat">
+
+                <svg class="home-icon" aria-hidden="true">
+                    <use href="#icon-calendar"/>
+                </svg>
+
+                <p>累積訓練</p>
+
+                <h2>
+                    <span id="total-sessions">--</span> 次
+                </h2>
+
+            </article>
+
+            <article class="home-stat pink-stat">
+
+                <svg class="home-icon" aria-hidden="true">
+                    <use href="#icon-activity"/>
+                </svg>
+
+                <p>累積動作</p>
+
+                <h2>
+                    <span id="total-reps">--</span> 下
+                </h2>
+
+            </article>
+
+        </section>
+
+
+        <!-- 三大功能 -->
+
+        <nav class="menu-list">
+
+            <a class="menu-card training-menu"
+               href="/settings"
+               data-page="settings">
+
+                <svg class="home-icon" aria-hidden="true">
+                    <use href="#icon-dumbbell"/>
+                </svg>
+
+                <div class="menu-content">
+
+                    <h2>開始訓練</h2>
+
+                    <p>即時動作辨識與 AI 教練</p>
+
+                </div>
+
+                <span class="menu-arrow">›</span>
+
+            </a>
+
+
+            <a class="menu-card history-menu"
+               href="/history"
+               data-page="history">
+
+                <svg class="home-icon" aria-hidden="true">
+                    <use href="#icon-chart"/>
+                </svg>
+
+                <div class="menu-content">
+
+                    <h2>歷史訓練紀錄</h2>
+
+                    <p>查看訓練成果、打卡及進步趨勢</p>
+
+                </div>
+
+                <span class="menu-arrow">›</span>
+
+            </a>
+
+
+            <a class="menu-card error-menu"
+               href="/errors"
+               data-page="errors">
+
+                <svg class="home-icon" aria-hidden="true">
+                    <use href="#icon-clipboard"/>
+                </svg>
+
+                <div class="menu-content">
+
+                    <h2>錯誤動作紀錄</h2>
+
+                    <p>了解動作問題與改善方式</p>
+
+                </div>
+
+                <span class="menu-arrow">›</span>
+
+            </a>
+
+        </nav>
+
+    </main>
+
+    <script src="../static/js/api.js"></script>
+    <script src="../static/js/home.js"></script>
+
+</body>
+
+</html>

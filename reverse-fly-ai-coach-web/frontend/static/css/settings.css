@@ -1,0 +1,270 @@
+
+.settings-container {
+    width: 100%;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 24px;
+}
+
+.settings-header {
+    padding-bottom: 18px;
+    margin-bottom: 24px;
+    border-bottom: 2px solid var(--pink);
+}
+
+.settings-header h1 {
+    color: var(--green);
+    font-size: 30px;
+}
+
+.settings-header p {
+    color: var(--muted);
+}
+
+.settings-container .demo-notice {
+    margin-bottom: 18px;
+}
+
+/* 前一次紀錄及最佳紀錄 */
+
+.record-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 28px;
+}
+
+.record-card {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 24px;
+    border-radius: 20px;
+}
+
+.previous-card {
+    background: var(--light-pink);
+}
+
+.best-card {
+    background: var(--light-green);
+}
+
+.previous-card h2 {
+    color: var(--dark-pink);
+}
+
+.best-card h2 {
+    color: var(--green);
+}
+
+.record-card h2 {
+    font-size: 22px;
+}
+
+.record-date {
+    color: var(--muted);
+    margin-bottom: 12px;
+    font-size: 14px;
+}
+
+.record-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 0;
+    font-size: 15px;
+}
+
+.record-row span {
+    color: var(--muted);
+}
+
+.record-row strong {
+    white-space: nowrap;
+}
+
+.apply-button {
+    width: 100%;
+    margin-top: auto;
+    border: none;
+    padding: 13px 8px;
+    border-radius: 12px;
+    font-weight: bold;
+}
+
+.pink-button {
+    background: var(--pink);
+    color: var(--text);
+}
+
+.green-button {
+    background: var(--green);
+    color: white;
+}
+
+/* 訓練設定 */
+
+.section-title {
+    margin-bottom: 18px;
+    color: var(--green);
+    font-size: 24px;
+}
+
+.setting-card {
+    background: var(--light-green);
+    padding: 22px;
+    border-radius: 18px;
+    margin-bottom: 14px;
+}
+
+.pink-setting {
+    background: var(--light-pink);
+}
+
+.setting-card label {
+    display: block;
+    font-size: 17px;
+    font-weight: bold;
+    margin-bottom: 12px;
+}
+
+.number-control {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.number-control button {
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+
+    border: 1px solid var(--green);
+    border-radius: 12px;
+
+    background: white;
+    color: var(--green);
+
+    font-size: 24px;
+    font-weight: bold;
+}
+
+.number-control input {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+
+    padding: 8px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+
+    background: white;
+    color: var(--text);
+    text-align: center;
+
+    font-size: 24px;
+    font-weight: bold;
+
+    appearance: textfield;
+    -moz-appearance: textfield;
+}
+
+.number-control input::-webkit-inner-spin-button,
+.number-control input::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+/* 本次訓練概覽 */
+
+.overview-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 24px;
+    margin: 22px 0;
+}
+
+.overview-card h2 {
+    font-size: 21px;
+    color: var(--green);
+    margin-bottom: 20px;
+}
+
+.overview-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 15px;
+    text-align: center;
+}
+
+.overview-grid p {
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.overview-grid h3 {
+    color: var(--green);
+    font-size: 27px;
+    margin-top: 8px;
+}
+
+.back-button {
+    display: block;
+    padding: 14px;
+    margin-top: 14px;
+    border-radius: 14px;
+    background: var(--light-pink);
+    color: var(--text);
+    text-align: center;
+    font-weight: bold;
+}
+
+/* 手機版響應式排版 */
+
+@media (max-width: 600px) {
+
+    .settings-container {
+        padding: 18px 14px;
+    }
+
+    .record-grid {
+        gap: 10px;
+    }
+
+    .record-card {
+        padding: 16px 12px;
+    }
+
+    .record-card h2 {
+        font-size: 19px;
+    }
+
+    .record-row {
+        font-size: 12px;
+    }
+
+    .apply-button {
+        font-size: 13px;
+    }
+
+    .setting-card {
+        padding: 18px;
+    }
+
+    .overview-card {
+        padding: 18px;
+    }
+
+    .overview-grid h3 {
+        font-size: 22px;
+    }
+}
+
+@media (max-width: 380px) {
+
+    .record-grid {
+        grid-template-columns: 1fr;
+    }
+}

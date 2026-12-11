@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>錄影分析 · 俯身飛鳥 AI 教練</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/video.css') }}">
+    <script src="{{ url_for('static', filename='js/video.js') }}" defer></script>
+</head>
+<body>
+    <header class="header video-header">
+        <div class="brand">
+            <h1>俯身飛鳥 AI 教練</h1>
+            <p>Reverse Fly AI Coach</p>
+        </div>
+        <nav aria-label="分析模式">
+            <a href="{{ url_for('home') }}">即時攝影機</a>
+            <a href="{{ url_for('video_page') }}" aria-current="page">錄影分析</a>
+        </nav>
+    </header>
+
+    <main class="video-layout">
+        <section class="video-panel" aria-labelledby="upload-title">
+            <h2 id="upload-title">上傳一組反向飛鳥錄影</h2>
+            <form id="video-form" action="{{ url_for('api.upload_video') }}"
+                  method="post" enctype="multipart/form-data">
+                <label for="recording">影片檔案</label>
+                <input id="recording" name="video" type="file" accept=".mp4,.mov,.avi,.webm"
+                       aria-describedby="upload-hint" required>
+                <p id="upload-hint">MP4、MOV、AVI 或 WebM，最多 100 MB、2 分鐘。請讓雙肩、手肘與手腕都入鏡。</p>
+                <button id="analyze-video" type="submit">開始分析</button>
+                <p id="upload-status" role="status" aria-live="polite"></p>
+            </form>
+            <video id="recording-preview" controls playsinline hidden></video>
+        </section>
+
+        <section id="video-results" class="video-panel" aria-labelledby="results-title" hidden>
+            <div class="video-summary">
+                <div>
+                    <h2 id="results-title" tabindex="-1">整組合格率</h2>
+                    <p id="score-detail"></p>
+                </div>
+                <strong id="pass-rate"></strong>
+            </div>
+            <p class="video-criteria">共同頂點的左右手肘各 150–170°，左右幅度各 ≥ {{ target_lift }}°。無法評估的次數不列入合格率。</p>
+            <p id="empty-results" hidden></p>
+            <div id="rep-table-container" class="video-table-wrapper">
+                <table>
+                    <caption>逐下動作判定</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">次數／時間</th>
+                            <th scope="col">左手肘</th>
+                            <th scope="col">右手肘</th>
+                            <th scope="col">左幅度</th>
+                            <th scope="col">右幅度</th>
+                            <th scope="col">判定</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rep-results"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+</body>
+</html>

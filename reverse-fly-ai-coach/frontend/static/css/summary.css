@@ -1,0 +1,370 @@
+
+/* 整體版面 */
+
+.summary-container {
+    width: 100%;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 24px;
+}
+
+
+/* 頁首 */
+
+.summary-header {
+    padding-bottom: 18px;
+    margin-bottom: 24px;
+    border-bottom: 2px solid var(--pink);
+}
+
+.summary-header h1 {
+    color: var(--green);
+    font-size: 30px;
+}
+
+.summary-header p {
+    color: var(--muted);
+}
+
+
+/* 訓練完成提示 */
+
+.success-card {
+    background: var(--light-green);
+    border-radius: 24px;
+    padding: 30px 20px;
+    margin: 20px 0;
+    text-align: center;
+}
+
+.success-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 65px;
+    height: 65px;
+
+    margin: 0 auto 16px;
+
+    border-radius: 50%;
+
+    background: var(--green);
+    color: white;
+
+    font-size: 34px;
+    font-weight: bold;
+}
+
+.success-card h2 {
+    color: var(--green);
+    font-size: clamp(24px, 4vw, 34px);
+    margin-bottom: 8px;
+}
+
+.success-card p {
+    color: var(--text);
+}
+
+
+/* 訓練成果統計 */
+
+.summary-grid {
+    display: grid;
+
+    grid-template-columns:
+        repeat(2, minmax(0, 1fr));
+
+    gap: 14px;
+    margin-bottom: 22px;
+}
+
+.summary-stat {
+    padding: 24px 12px;
+    border-radius: 20px;
+    text-align: center;
+}
+
+.pink-stat {
+    background: var(--light-pink);
+}
+
+.green-stat {
+    background: var(--light-green);
+}
+
+.summary-stat p {
+    color: var(--muted);
+    font-size: 15px;
+    margin-bottom: 10px;
+}
+
+.summary-stat h2 {
+    color: var(--green);
+    font-size: clamp(24px, 4vw, 34px);
+}
+
+
+/* 分析報告卡片 */
+
+.report-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+
+    padding: 24px;
+    margin-bottom: 18px;
+}
+
+.report-card h2 {
+    color: var(--green);
+    font-size: 22px;
+    margin-bottom: 18px;
+}
+
+
+/* 訓練進度條 */
+
+.progress-label {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.progress-label strong {
+    color: var(--green);
+}
+
+progress {
+    display: block;
+    width: 100%;
+    height: 14px;
+
+    border: none;
+    border-radius: 20px;
+
+    overflow: hidden;
+    appearance: none;
+
+    background: var(--light-green);
+}
+
+progress::-webkit-progress-bar {
+    background: var(--light-green);
+    border-radius: 20px;
+}
+
+progress::-webkit-progress-value {
+    background: var(--green);
+    border-radius: 20px;
+}
+
+progress::-moz-progress-bar {
+    background: var(--green);
+    border-radius: 20px;
+}
+
+#completion-message {
+    color: var(--muted);
+    margin-top: 12px;
+    font-size: 14px;
+}
+
+
+/* 動作品質圓環圖 */
+
+.quality-layout {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    gap: 35px;
+    padding: 10px 0;
+}
+
+.quality-chart {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    width: 180px;
+    height: 180px;
+
+    flex-shrink: 0;
+
+    border-radius: 50%;
+
+    background: #D9DFDD;
+}
+
+.chart-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    width: 76%;
+    height: 76%;
+
+    border-radius: 50%;
+    background: white;
+}
+
+.chart-center strong {
+    color: var(--green);
+    font-size: 28px;
+}
+
+.chart-center span {
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.chart-legend {
+    flex: 1;
+    max-width: 280px;
+}
+
+.legend-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 0;
+}
+
+.legend-row strong {
+    margin-left: auto;
+}
+
+.legend-dot {
+    display: inline-block;
+
+    width: 12px;
+    height: 12px;
+
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.correct {
+    background: var(--green);
+}
+
+.incorrect {
+    background: var(--pink);
+}
+
+.unreadable {
+    background: #D9DFDD;
+}
+
+.report-note {
+    color: var(--muted);
+    font-size: 14px;
+    margin-top: 12px;
+}
+
+
+/* 錯誤分析區域 */
+
+.error-report {
+    background: var(--light-pink);
+    border: none;
+}
+
+.error-report h2 {
+    color: var(--dark-pink);
+}
+
+
+/* 下方功能按鈕 */
+
+.summary-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 22px 0;
+}
+
+.summary-actions a {
+    display: block;
+    padding: 16px;
+
+    border-radius: 14px;
+
+    text-align: center;
+    font-weight: bold;
+}
+
+.secondary-button {
+    background: var(--light-pink);
+    color: var(--text);
+}
+
+.back-button {
+    background: white;
+    color: var(--green);
+
+    border: 1px solid var(--green);
+}
+
+
+/* 手機版響應式排版 */
+
+@media (max-width: 600px) {
+
+    .summary-container {
+        padding: 18px 14px;
+    }
+
+    .summary-grid {
+        gap: 10px;
+    }
+
+    .summary-stat {
+        padding: 20px 8px;
+        border-radius: 16px;
+    }
+
+    .summary-stat p {
+        font-size: 14px;
+    }
+
+    .summary-stat h2 {
+        font-size: 24px;
+    }
+
+    .report-card {
+        padding: 18px;
+    }
+
+    .quality-layout {
+        gap: 18px;
+    }
+
+    .quality-chart {
+        width: 125px;
+        height: 125px;
+    }
+
+    .chart-center strong {
+        font-size: 23px;
+    }
+
+    .legend-row {
+        gap: 6px;
+        font-size: 13px;
+    }
+}
+
+@media (max-width: 350px) {
+
+    .quality-layout {
+        flex-direction: column;
+    }
+
+    .chart-legend {
+        width: 100%;
+    }
+}

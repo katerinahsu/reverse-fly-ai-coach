@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>登入｜俯身飛鳥 AI 教練</title>
+
+    <link rel="stylesheet" href="../static/css/common.css">
+    <link rel="stylesheet" href="../static/css/auth.css">
+</head>
+
+<body class="auth-page">
+
+    <header class="auth-brand">
+
+        <div class="brand-logo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round" aria-hidden="true">
+
+                <path d="M6 12h12" />
+                <rect x="3" y="7" width="3" height="10" rx="1" />
+                <rect x="18" y="7" width="3" height="10" rx="1" />
+                <path d="M1 10v4M23 10v4" />
+
+            </svg>
+        </div>
+
+        <h1>俯身飛鳥 AI 教練</h1>
+        <p>Reverse Fly AI Coach</p>
+
+    </header>
+
+    <main class="auth-card">
+
+        <nav class="auth-tabs">
+            <a href="/login" data-page="login" class="auth-tab active" aria-current="page">
+                登入帳號
+            </a>
+
+            <a href="/register" data-page="register" class="auth-tab">
+                建立帳號
+            </a>
+        </nav>
+
+        <p class="demo-notice" id="demo-notice" hidden>
+            前端展示模式，請勿輸入真實帳號及密碼。
+        </p>
+
+        <h2>歡迎回來！</h2>
+
+        <p class="auth-description">
+            登入後繼續你的健身計畫
+        </p>
+
+        <form id="login-form" method="post">
+
+
+            <div class="form-group">
+
+                <label for="email">電子郵件</label>
+
+                <input type="email" id="email" name="email" placeholder="example@email.com" autocomplete="email"
+                    required>
+
+            </div>
+
+            <div class="form-group">
+
+                <label for="password">密碼</label>
+
+                <div class="password-wrapper">
+
+                    <input type="password" id="password" name="password" placeholder="請輸入密碼"
+                        autocomplete="current-password" required>
+
+                    <button type="button" class="toggle-password" data-target="password">
+                        顯示
+                    </button>
+
+                </div>
+
+            </div>
+
+            <div id="form-message" class="form-message" role="status" hidden>
+            </div>
+
+            <button type="submit" class="primary-button">
+                登入
+            </button>
+
+        </form>
+
+        <div class="auth-footer">
+
+            還沒有帳號？
+
+            <a href="/register" data-page="register">
+                立即註冊
+            </a>
+
+        </div>
+
+    </main>
+
+    <footer class="page-footer">
+        AI-powered Fitness Companion
+    </footer>
+
+    <script src="../static/js/api.js"></script>
+    <script src="../static/js/auth.js"></script>
+
+</body>
+
+</html>

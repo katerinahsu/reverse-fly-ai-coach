@@ -1,0 +1,220 @@
+
+<!DOCTYPE html>
+<html lang="zh-Hant">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>俯身飛鳥 AI 教練</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+</head>
+
+<body>
+
+    <header class="header">
+        <div class="brand">
+            <h1>俯身飛鳥 AI 教練</h1>
+            <p>Reverse Fly AI Coach</p>
+        </div>
+        <nav aria-label="分析模式">
+            <a href="{{ url_for('video_page') }}">上傳錄影分析</a>
+        </nav>
+    </header>
+
+    <main class="training-layout">
+
+        <!-- 左側：即時影像 -->
+        <section class="camera-section">
+
+            <div class="camera-container">
+
+                <video id="camera"
+                       autoplay
+                       playsinline
+                       muted>
+                </video>
+
+                <img id="processed-camera"
+                     alt="人體骨架辨識影像"
+                     hidden>
+
+                <div class="live-label">
+                    LIVE CAMERA
+                </div>
+
+                <!-- 攝影機提示 -->
+                <div id="camera-overlay"
+                     class="camera-overlay">
+
+                    <h2 id="camera-status">
+                        尚未開啟攝影機
+                    </h2>
+
+                    <p id="feedback">
+                        請按下開啟攝影機
+                    </p>
+
+                </div>
+
+                <!-- 校正及訓練提示 -->
+                <div id="calibration-banner"
+                     class="calibration-banner"
+                     hidden>
+
+                    <h2 id="calibration-title">
+                        請準備起始姿勢
+                    </h2>
+
+                    <p id="calibration-message">
+                        坐下、身體前傾、雙手自然下垂
+                    </p>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- 右側：訓練資訊 -->
+        <section class="control-section">
+
+            <h2>訓練資訊</h2>
+
+            <div class="stats-grid">
+
+                <div class="stat-card pink-card">
+                    <p>目前組數</p>
+                    <h2 id="current-set">0 / 3</h2>
+                </div>
+
+                <div class="stat-card green-card">
+                    <p>完成次數</p>
+                    <h2 id="current-reps">0 / 12</h2>
+                </div>
+
+                <div class="stat-card green-card">
+                    <p>訓練時間</p>
+                    <h2 id="training-time">00:00</h2>
+                </div>
+
+                <div class="stat-card pink-card">
+                    <p>組間休息</p>
+                    <h2 id="rest-time">01:00</h2>
+                </div>
+
+                <div class="stat-card pink-card">
+                    <p>手臂抬舉角度</p>
+                    <h2 id="arm-angle">--</h2>
+                </div>
+
+                <div class="stat-card green-card">
+                    <p>拍攝品質</p>
+                    <h2 id="quality">尚未分析</h2>
+                </div>
+
+            </div>
+
+            <!-- 本組訓練進度 -->
+            <div class="progress-section">
+
+                <div class="progress-label">
+                    <span>本組訓練進度</span>
+                    <span id="progress-text">0%</span>
+                </div>
+
+                <progress id="training-progress"
+                          max="100"
+                          value="0">
+                </progress>
+
+            </div>
+
+            <!-- 校正狀態 -->
+            <div class="calibration-card">
+
+                <p>校正狀態</p>
+
+                <h2 id="calibration-status">
+                    尚未開始
+                </h2>
+
+            </div>
+
+            <!-- 訓練狀態 -->
+            <div id="training-status"
+                 class="training-status">
+                等待校正成功
+            </div>
+
+            <!-- 正式訓練控制 -->
+            <div class="training-buttons">
+
+                <button id="start-training"
+                        class="green-button full-button"
+                        disabled>
+                    開始訓練
+                </button>
+
+                <button id="pause-training"
+                        class="pink-button"
+                        disabled>
+                    暫停訓練
+                </button>
+
+                <button id="next-set"
+                        class="outline-green-button"
+                        disabled>
+                    下一組
+                </button>
+
+                <button id="end-training"
+                        class="end-button full-button"
+                        disabled>
+                    結束訓練
+                </button>
+
+            </div>
+
+            <!-- 攝影機控制 -->
+            <div class="camera-buttons">
+
+                <button id="start-camera"
+                        class="green-button">
+                    開啟攝影機
+                </button>
+
+                <button id="stop-camera"
+                        class="pink-button"
+                        disabled>
+                    關閉攝影機
+                </button>
+
+            </div>
+
+            <p class="test-note">
+                訓練控制測試版本，尚未串接自動動作計數、
+                錯誤判斷及歷史紀錄儲存功能。
+            </p>
+
+        </section>
+
+    </main>
+
+    <script src="{{ url_for('static', filename='js/camera.js') }}">
+    </script>
+
+    <script src="{{ url_for('static', filename='js/motion_analysis.js') }}"></script>
+
+    <script src="{{ url_for('static', filename='js/training.js') }}">
+    </script>
+
+</body>
+
+</html>
