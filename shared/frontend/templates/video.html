@@ -11,7 +11,7 @@
 <body>
 <main class="video-container">
     <header class="video-header"><h1>影片動作分析</h1><p>Video Motion Analysis</p></header>
-    <p class="video-notice" role="status">開始分析後，影片會送到本機伺服器，處理完即刪除。不寫入歷史紀錄。</p>
+    <p class="video-notice" role="status">開始分析後，影片會送到本機伺服器，處理完即刪除。有完成動作時，系統會將重量、角度和評分存入你的歷史紀錄。</p>
     <section class="video-card" aria-labelledby="video-select-title">
         <h2 id="video-select-title">選擇訓練影片</h2>
         <div id="video-drop" class="video-drop">
@@ -52,6 +52,7 @@
                 </div>
                 <strong id="pass-rate"></strong>
             </div>
+            <a class="video-back" id="open-report" hidden>查看完整報告・角速度與小波分析 →</a>
             <p id="empty-results" hidden></p>
             <div id="rep-table-container" class="video-table-wrapper">
                 <table>

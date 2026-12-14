@@ -12,3 +12,9 @@
 .w8-actions button:disabled { cursor: not-allowed; }
 @media (max-width: 600px) { .w8-actions { grid-template-columns: 1fr; } .w8-plot { padding: 4px; } }
 @media print { .w8-actions,.summary-actions { display: none !important; } .w8-plot,.w8-stats { break-inside: avoid; } .w8-report,.w8-report * { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
+
+.attempt {border-top:1px solid #dcdad6;padding:14px 0;line-height:1.7;break-inside:avoid}
+.attempt p {font-size:14px;margin:4px 0}
+.attempt.incorrect strong,.attempt.incorrect p:last-child {color:#943a52}
+.attempt.correct strong {color:#24614a}
+.attempt.unreadable {color:#526176}

@@ -1,0 +1,79 @@
+"""Week 6 statistics and Week 7 Morlet CWT for segmented MediaPipe angles."""
+from itertools import groupby
+import numpy as np
+
+
+def scalogram(samples):
+    """Uniform resampling per continuous run, never across rest or missing data."""
+    runs = []
+    for _, part in groupby(samples, key=lambda p: (p["segment_id"], p["angle_deg"] is None)):
+        points = list(part)
+        if len(points) < 32 or points[0]["angle_deg"] is None:
+            continue
+        t = np.array([p["time_s"] for p in points])
+        step = max(float(np.median(np.diff(t))), 1/120)
+        n = 1 + int(round((t[-1]-t[0])/step))
+        if n < 32:
+            continue
+        grid, dt = np.linspace(t[0], t[-1], n, retstep=True)
+        low, high = max(.5, 2/(t[-1]-t[0])), min(6., .25/dt)
+        if low < high:
+            runs.append((grid, dt, low, high, np.interp(grid, t, [p["angle_deg"] for p in points])))
+    if not runs:
+        return None
+    freq = np.linspace(min(r[2] for r in runs), max(r[3] for r in runs), 65)
+    start, end = samples[0]["time_s"], samples[-1]["time_s"]
+    axis = np.linspace(start, end, min(720, max(2, sum(len(r[0]) for r in runs))))
+    power = np.full((len(freq), len(axis)), np.nan)
+    factor = 4*np.pi/(6+np.sqrt(38))
+    for t, dt, low, high, signal in runs:
+        signal -= signal.mean()
+        cols = np.flatnonzero((axis >= t[0]) & (axis <= t[-1]))
+        idx = np.rint((axis[cols]-t[0])/dt).astype(int)
+        distance = np.minimum(idx, len(t)-1-idx)
+        for j, hz in enumerate(freq):
+            if not low <= hz <= high:
+                continue
+            scale = 1/(hz*factor*dt)
+            valid = distance >= np.sqrt(2)*scale
+            if not valid.any():
+                continue
+            radius = int(np.ceil(5*scale))
+            u = np.arange(-radius, radius+1)/scale
+            kernel = np.pi**(-.25)*np.exp(6j*u-.5*u*u)/np.sqrt(scale)
+            coeff = np.convolve(signal, kernel, 'full')[radius+idx[valid]]
+            power[j, cols[valid]] = abs(coeff)**2
+    if not np.isfinite(power).any():
+        return None
+    return dict(time_s=axis.tolist(), frequency_hz=freq.tolist(),
+                power=np.where(np.isfinite(power), power.round(6), None).tolist())
+
+
+def features(rows):
+    series = []
+    for key in ('left_elbow', 'right_elbow', 'left_lift', 'right_lift'):
+        samples, values, speeds = [], [], []
+        previous = None
+        for row in rows:
+            t, seg, angle = row['t'], row['segment'], row[key]
+            v = None
+            if angle is not None:
+                values.append(angle)
+                if previous and previous['segment'] == seg and previous[key] is not None:
+                    v = (angle-previous[key])/(t-previous['t'])
+                    speeds.append(abs(v))
+            samples.append(dict(time_s=t, segment_id=seg, angle_deg=angle, velocity_deg_s=v))
+            previous = row
+        if not values:
+            continue
+        mean, std = float(np.mean(values)), float(np.std(values, ddof=0))
+        stats = dict(mean_angle_deg=mean, std_angle_deg=std, min_angle_deg=min(values),
+                     max_angle_deg=max(values), rom_deg=max(values)-min(values),
+                     angle_cv_pct=100*std/abs(mean) if abs(mean)>1e-12 else None,
+                     n_valid_angles=len(values), n_invalid_angles=len(rows)-len(values),
+                     n_valid_velocities=len(speeds),
+                     mean_abs_angular_velocity_deg_s=float(np.mean(speeds)) if speeds else None,
+                     max_abs_angular_velocity_deg_s=max(speeds, default=None))
+        series.append(dict(joint=key.replace('_lift','_arm_raise'), coordinate_system='3d',
+                           samples=samples, statistics=stats, wavelet=scalogram(samples)))
+    return dict(schema_version=1, series=series)

@@ -97,6 +97,7 @@ def main():
         "--target-lift", type=float, default=70,
         help="每側上臂開合幅度的合格門檻，預設 70 度",
     )
+    parser.add_argument("--report", type=Path, help="另存含 Week 6 與 Week 7 的 JSON 報告")
     args = parser.parse_args()
     if not 25 <= args.target_lift <= 90:
         parser.error("--target-lift 必須介於 25 和 90 度")
@@ -105,14 +106,32 @@ def main():
     if not args.model.is_file():
         parser.error(f"找不到模型：{args.model}。請依 README 下載，或用 --model 指定。")
 
-    analyzer = ReverseFlyAnalyzer(target_lift=args.target_lift)
+    # The integrated CLI uses the same measurement stream as the web app.
+    import json
+    import sys
+    root = Path(__file__).resolve().parent
+    shared = root / "shared"
+    if not shared.is_dir():
+        shared = root.parent / "shared"
+    sys.path.insert(0, str(shared))
+    from backend import training
+    from backend.features import features
+    from opencv_mediapipe import vision
+
+    vision.MODEL_PATH = args.model
     try:
-        readable_frames, frame_count = analyze_video(args.video, args.model, analyzer)
-    except ImportError as error:
-        parser.exit(1, f"無法載入分析套件。請依 README 安裝依賴。\n{error}\n")
+        result = training.recording(args.video, target_lift=args.target_lift)
     except (OSError, RuntimeError, ValueError) as error:
         parser.exit(1, f"分析失敗：{error}\n")
-    print_report(analyzer, readable_frames, frame_count)
+    for r in result['reps']:
+        print(f"第 {r['rep']} 下・{r['peak']:.2f} 秒", r['status'],
+              "左右手肘", r['left']['elbow'], r['right']['elbow'],
+              "左右幅度", r['left']['lift'], r['right']['lift'], *r['notes'])
+    print("整組合格率", "無可評估次數" if result['pass_rate'] is None else f"{result['pass_rate']}%")
+    if args.report:
+        result['analysis'] = features(result.pop('samples'))
+        with args.report.open('x', encoding='utf-8') as output:
+            json.dump(result, output, ensure_ascii=False, allow_nan=False)
 
 
 if __name__ == "__main__":

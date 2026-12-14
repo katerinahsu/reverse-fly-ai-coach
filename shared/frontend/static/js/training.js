@@ -53,112 +53,16 @@
     // 2. 動作品質分析模組
     // ==============================
 
-    const BACKEND_TEST = params.get("backend_test") === "1";
-    const USE_TEMP_COUNTER = !BACKEND_TEST;
-
-    let backendSession = null;
-    let backendStarting = false;
-    let backendEnding = false;
-    let backendPending = null;
-    let backendFailed = false;
-    let backendLastFrame = -1;
-
-    function backendError(error) {
-        backendFailed = true;
-
-        console.error("正式動作分析失敗：", error);
-
-        alert(
-            "正式動作分析已暫停，請結束本次測試：" +
-            error.message
-        );
+    let token, part = 0, saving = false;
+    // Only active frames enter the server's shared 3D counter.
+    function frameHeaders() {
+        return state === "active" && !saving ? {
+            "X-Workout": token, "X-Set": String(currentSet), "X-Part": String(part)
+        } : {};
     }
-
-    function sendBackendFrame(frame) {
-
-        if (
-            state !== "active" ||
-            backendSession === null ||
-            backendStarting ||
-            backendEnding ||
-            backendFailed ||
-            backendPending ||
-            currentReps >= TARGET_REPS
-        ) {
-            return;
-        }
-
-        if (
-            !Number.isInteger(frame.frame_id) ||
-            frame.frame_id < 0 ||
-            frame.frame_id <= backendLastFrame ||
-            !Array.isArray(frame.landmarks) ||
-            frame.landmarks.length !== 33
-        ) {
-            return;
-        }
-
-        backendLastFrame = frame.frame_id;
-
-        backendPending = Promise.resolve()
-            .then(async () => {
-
-                const response =
-                    await window.ReverseFlyAPI.workout.analyze(
-                        backendSession,
-                        frame
-                    );
-
-                const a = response.analysis;
-
-                if (!a || !Number.isInteger(a.count)) {
-                    throw new Error("後端回傳格式錯誤");
-                }
-
-                if (!a.completed_rep) {
-
-                    if (a.count !== totalReps) {
-                        throw new Error("前後端計數不同步");
-                    }
-
-                    return;
-                }
-
-                const rep = a.rep_result;
-
-                if (
-                    a.count !== totalReps + 1 ||
-                    a.saved_rep_id == null ||
-                    !rep ||
-                    !["correct", "incorrect", "unreadable"].includes(rep.status) ||
-                    !Array.isArray(rep.errors)
-                ) {
-                    throw new Error("動作結果或儲存狀態異常");
-                }
-
-                if (!recordRep(rep)) {
-                    throw new Error("畫面無法接收已儲存動作");
-                }
-
-                console.log(
-                    "正式後端動作：",
-                    a.count,
-                    rep,
-                    a.saved_rep_id
-                );
-
-            })
-            .catch(backendError)
-            .finally(() => {
-                backendPending = null;
-            });
-    }
-
-    const motion =
-        new window.ReverseFlyMotion.MotionAnalyzer();
 
     const motionLabels = {
-        ...window.ReverseFlyMotion.LABELS,
+        low_raise: "手臂抬舉幅度不足",
         elbow_too_bent: "手肘彎曲過多",
         elbow_too_straight: "手肘過度伸直"
     };
@@ -211,7 +115,7 @@
     let totalReps = 0;
     let completedSets = 0;
 
-    let pendingSummary = null;
+
 
     // 校正狀態
 
@@ -287,7 +191,7 @@
     // ==============================
 
     function resetCycle() {
-        motion.reset();
+
         latestFeedback = null;
     }
 
@@ -337,6 +241,8 @@
         }
 
         const labels = {
+            saving: "正在儲存",
+            save_failed: "未儲存，請重試或返回首頁",
 
             idle: "請按開始訓練",
             calibrating: "校正中・尚未計數",
@@ -365,7 +271,7 @@
         // 開始訓練按鈕
 
         start.disabled = !["idle", "finished"].includes(state) ||
-            backendStarting || backendEnding || backendSession !== null;
+            saving;
         start.textContent = state === "calibrating" ? "自動校正中" : "開始訓練";
 
         // 暫停及繼續按鈕
@@ -390,35 +296,13 @@
             ["idle", "finished"].includes(state) ||
             (!hasStarted && $("stop-camera").disabled);
 
-        // 正式後端測試模式
-
-        if (BACKEND_TEST) {
-
-            start.disabled =
-                start.disabled ||
-                backendStarting ||
-                backendEnding;
-
-            pause.disabled = true;
-
-            end.disabled =
-                end.disabled || backendEnding || backendStarting;
-
-            if (backendStarting) {
-
-                $("training-status").textContent =
-                    "正在建立後端訓練";
-
-            } else if (backendEnding) {
-
-                $("training-status").textContent =
-                    "正在結束後端分析";
-
-            } else if (backendFailed) {
-
-                $("training-status").textContent =
-                    "後端分析異常，請結束測試";
-            }
+        if (state === "save_failed") {
+            showMessage("本次資料尚未儲存", "請確認登入狀態後再次按結束訓練");
+            return;
+        }
+        if (saving) {
+            end.disabled = pause.disabled = true;
+            $("training-status").textContent = "正在儲存訓練…";
         }
 
         // 攝影機上的即時提示
@@ -441,16 +325,6 @@
                 );
 
             } else if (
-                USE_TEMP_COUNTER &&
-                (baseline === null || peak === null)
-            ) {
-
-                showMessage(
-                    "缺少校正角度資料",
-                    "請重新開啟攝影機進行校正"
-                );
-
-            } else if (
                 latestFeedback &&
                 performance.now() < latestFeedback.until
             ) {
@@ -464,7 +338,7 @@
                             ? "請留意動作姿勢"
                             : "動作品質暫無法判讀";
 
-                const message =
+                const message = result.notes?.join("、") ||
                     result.errors
                         .map(code => motionLabels[code] ?? code)
                         .join("、")
@@ -516,22 +390,22 @@
 
     // 一次操作即可開啟攝影機並進入自動校正流程。
     function armCalibration() {
-        if (!["idle", "finished"].includes(state) || backendStarting ||
-            backendEnding || backendSession !== null) return false;
+        if (!["idle", "finished"].includes(state) || saving) return false;
+        token = crypto.randomUUID();
+        part = 0;
         currentSet = 1;
         currentReps = 0;
         totalReps = 0;
         completedSets = 0;
         repResults = [];
-        pendingSummary = null;
+
         trainingElapsed = 0;
         trainingStartedAt = null;
         restRemaining = REST_SECONDS * 1000;
         restDeadline = null;
         pausedFrom = null;
         hasStarted = false;
-        backendFailed = false;
-        backendLastFrame = -1;
+
         resetCycle();
         state = "calibrating";
         render();
@@ -543,48 +417,13 @@
         $("start-camera").click();
     }
 
-    async function beginFirstSet(now) {
-        if (state !== "preparing" || backendStarting || backendEnding || backendFailed) return;
-        if (!BACKEND_TEST || backendSession !== null) {
-            activateTraining(now);
-            return;
-        }
-
-        // 倒數結束後建立正式後端 Session。
-        state = "starting";
-        backendStarting = true;
-        render();
-        try {
-            const workout = await window.ReverseFlyAPI.workout.create();
-            if (!Number.isInteger(workout.session_id)) throw new Error("缺少訓練 Session ID");
-            if (state !== "starting" || !calibrationPassed) return;
-            await window.ReverseFlyAPI.workout.start(workout.session_id);
-            backendSession = workout.session_id;
-            if (state !== "starting" || !calibrationPassed) {
-                await window.ReverseFlyAPI.workout.stop(backendSession);
-                backendSession = null;
-                return;
-            }
-            console.log("正式後端訓練已開始：", backendSession);
-            // API 啟動完成即可進入訓練，不再等待額外姿勢穩定。
-            activateTraining(performance.now());
-        } catch (error) {
-            backendError(error);
-            if (state === "starting") state = "preparing";
-        } finally {
-            backendStarting = false;
-            render();
-        }
+    function beginFirstSet(now) {
+        if (state === "preparing") activateTraining(now);
     }
 
-    // ==============================
-    // 12. 暫停及繼續訓練
-    // ==============================
-
     function pauseTraining() {
-
-        if (BACKEND_TEST) return;
-
+        if (saving) return;
+        part++;
         if (state === "active") {
 
             stopClock();
@@ -631,8 +470,6 @@
 
     function nextSet(now) {
         if (state !== "rest_done" || currentSet >= TARGET_SETS) return;
-        if (BACKEND_TEST && (backendSession === null || backendStarting ||
-            backendEnding || backendPending || backendFailed)) return;
         currentSet++;
         currentReps = 0;
         restRemaining = REST_SECONDS * 1000;
@@ -649,7 +486,7 @@
 
         if (
             state !== "active" ||
-            (!BACKEND_TEST && !isReady()) ||
+
             currentReps >= TARGET_REPS
         ) {
             return false;
@@ -713,216 +550,40 @@
     }
 
     // ==============================
-    // 15. 原本前端動作分析
-    // ==============================
-
-    function updateCounter(frame) {
-
-        if (
-            state !== "active" ||
-            !isReady() ||
-            baseline === null ||
-            peak === null
-        ) {
-
-            resetCycle();
-
-            return;
-        }
-
-        const result = motion.update(
-            frame,
-            baseline,
-            peak
-        );
-
-        if (result) {
-            recordRep(result);
-        }
-    }
-
-    // ==============================
-    // 16. 跳轉至成果頁面
-    // ==============================
-
-    function goToSummary() {
-
-        if (pendingSummary === null) {
-            return;
-        }
-
-        const isLocal = ["127.0.0.1", "localhost"].includes(window.location.hostname);
-        const isIntegration = isLocal && ["8002", "8003"].includes(window.location.port);
-        const isDemo = isLocal && window.location.port === "8000" && !BACKEND_TEST;
-        if (!isIntegration && !isDemo) {
-            console.log("正式成果頁面尚未串接", pendingSummary);
-            return;
-        }
-
-        // 本機成果預覽：網址片段不是正式資料庫紀錄。
-        const resultParams = new URLSearchParams(pendingSummary);
-        const destination = isIntegration
-            ? "/summary?preview=1"
-            : "http://127.0.0.1:8001/templates/summary.html?demo=1";
-        pendingSummary = null;
-        window.location.assign(destination + "#" + resultParams.toString());
-    }
-
-    // ==============================
-    // 17. 結束訓練
-    // ==============================
-
+    // Save only server-calculated measurements. Repeating finish is idempotent.
     async function endTraining(cameraAlreadyStopped = false) {
-
-        if (["idle", "finished"].includes(state)) {
-            return;
-        }
-
-        if (backendStarting) return;
-        if (!hasStarted && backendSession === null) {
+        if (saving || ["idle","finished"].includes(state)) return;
+        if (!hasStarted) {
             state = "idle";
             if (!cameraAlreadyStopped) $("stop-camera").click();
             render();
             return;
         }
-
-        if (BACKEND_TEST) {
-
-            if (backendEnding) return;
-
-            backendEnding = true;
-
-            render();
-
-            try {
-
-                if (backendPending) {
-                    await backendPending;
-                }
-
-                if (backendSession !== null) {
-
-                    await window.ReverseFlyAPI.workout.stop(
-                        backendSession
-                    );
-
-                    console.log(
-                        "正式後端分析已結束：",
-                        backendSession
-                    );
-
-                    backendSession = null;
-                }
-
-            } catch (error) {
-
-                backendError(error);
-
-                return;
-
-            } finally {
-
-                backendEnding = false;
-
-                render();
-            }
-        }
-
+        saving = true;
         stopClock();
-        restDeadline = null;
-        pausedFrom = null;
-
-        resetCycle();
-
-        state = "finished";
-
-        // 統計動作品質
-
-        const correct = repResults.filter(
-            r => r.status === "correct"
-        ).length;
-
-        const incorrect = repResults.filter(
-            r => r.status === "incorrect"
-        ).length;
-
-        const unreadable = repResults.filter(
-            r => r.status === "unreadable"
-        ).length;
-
-        const judged = correct + incorrect;
-
-        const errors = {};
-
-        for (const rep of repResults) {
-
-            for (const code of rep.errors) {
-
-                errors[code] =
-                    (errors[code] || 0) + 1;
-            }
-        }
-
-        console.log("本次完整動作分析：", {
-            correct,
-            incorrect,
-            unreadable,
-            errors,
-            repResults
-        });
-
-        // 整理成果頁面資料
-
-        pendingSummary = {
-
-            target_sets: TARGET_SETS,
-
-            target_reps: TARGET_REPS,
-
-            rest_seconds: REST_SECONDS,
-
-            dumbbell_weight_kg: DUMBBELL_WEIGHT_KG === null ? "" : DUMBBELL_WEIGHT_KG,
-            completed_sets: completedSets,
-
-            total_reps: totalReps,
-            analysis_source: BACKEND_TEST ? "backend_test" : "frontend_test",
-            analysis_failed: BACKEND_TEST && backendFailed ? "1" : "0",
-
-            correct_reps: correct,
-
-            incorrect_reps: incorrect,
-
-            unreadable_reps: unreadable,
-
-            error_rate: judged
-                ? (incorrect / judged * 100).toFixed(1)
-                : "",
-
-            error_counts: JSON.stringify(errors),
-
-            training_seconds: Math.floor(
-                trainingElapsed / 1000
-            )
-        };
-
-        console.log(
-            "本次訓練結果：",
-            pendingSummary
-        );
-
+        state = "saving";
         render();
-
-        if (!cameraAlreadyStopped) {
-
-            $("stop-camera").click();
-
-        } else {
-
-            goToSummary();
+        try {
+            await window.lastPoseRequest?.catch(() => null);
+            const report = await window.ReverseFlyAPI.request(
+                "/api/live/" + token + "/finish", "POST", {
+                    target_sets: TARGET_SETS, target_reps: TARGET_REPS,
+                    rest_seconds: REST_SECONDS, dumbbell_weight_kg: DUMBBELL_WEIGHT_KG,
+                    training_seconds: Math.round(trainingElapsed / 1000)
+                });
+            state = "finished";
+            if (!cameraAlreadyStopped) $("stop-camera").click();
+            location.assign("/summary?id=" + report.session_id);
+        } catch (error) {
+            state = "save_failed";
+            showMessage("儲存失敗，請再次按結束訓練", error.message);
+            alert(error.message + "，請再次按結束訓練");
+        } finally {
+            saving = false;
+            render();
         }
     }
 
-    // ==============================
     // 18. 接收 camera.js 辨識結果
     // ==============================
 
@@ -975,8 +636,9 @@
 
         // 確認影像品質
 
-        poseUsable =
-            r.usable === true &&
+        poseUsable = state === "active" && Array.isArray(r.reps)
+            ? r.bilateral_ready !== false && r.detected === true
+            : r.usable === true &&
             r.training_ready === true &&
             Number.isFinite(r.arm_angle) &&
             (
@@ -996,21 +658,10 @@
             return;
         }
 
-        // 原本的前端分析
-
-        if (!poseUsable) {
-
-            resetCycle();
-
-        } else if (USE_TEMP_COUNTER) {
-
-            updateCounter(r);
-        }
-
-        // 正式後端分析
-
-        if (BACKEND_TEST) {
-            sendBackendFrame(r);
+        if (state === "active" && Array.isArray(r.reps)) {
+            for (const rep of r.reps.slice(currentReps)) {
+                if (rep.set_number === currentSet) recordRep(rep);
+            }
         }
 
         render();
@@ -1032,7 +683,7 @@
 
         resetCycle();
 
-        if (!hasStarted && (backendSession === null || backendStarting) &&
+        if (!hasStarted &&
             ["calibrating", "preparing", "starting"].includes(state)) {
             state = "idle";
             render();
@@ -1048,13 +699,6 @@
 
         render();
 
-        if (
-            state === "finished" &&
-            pendingSummary !== null
-        ) {
-
-            goToSummary();
-        }
     });
 
     // ==============================
@@ -1121,9 +765,7 @@
 
     window.ReverseFlyTraining = {
 
-        recordRep:
-            BACKEND_TEST ? () => false : recordRep,
-
+        frameHeaders,
         canAnalyze: () =>
             state === "active" && isReady()
     };

@@ -40,7 +40,7 @@
                 velocity_deg_s:validAngle(p.angle_deg) && finite(p.velocity_deg_s) ? p.velocity_deg_s : null}));
             // The first sample of each segment (and after missing angles) cannot have a cross-gap velocity.
             samples.forEach((p,i) => { if (i === 0 || samples[i-1].segment_id !== p.segment_id || samples[i-1].angle_deg === null) p.velocity_deg_s = null; });
-            const stats = {};
+            const stats = {...s.statistics};
             for (const [k] of fields) {
                 const v = s.statistics?.[k];
                 stats[k] = (k === 'angle_cv_pct' ? finite(v) && v >= 0 : validAngle(v)) ? v : null;
@@ -118,16 +118,23 @@
         lineChart('w8-angle',s?.samples??[],'angle_deg','角度（°）','尚無關節角度資料');
         lineChart('w8-velocity',s?.samples??[],'velocity_deg_s','角速度（°/s）','尚無角速度資料');
         waveletChart(s?.wavelet??null);
+        const st = s?.statistics;
+        const speed = x => finite(x) ? fmt(x)+'°/s' : '—';
+        $('speed-info').textContent = st ? '平均絕對角速度 '+speed(st.mean_abs_angular_velocity_deg_s)+
+            ' · 最大絕對角速度 '+speed(st.max_abs_angular_velocity_deg_s)+' · 有效配對 '+st.n_valid_velocities : '';
+        if (st && !s.wavelet) $('w8-wavelet').textContent = '連續有效資料不足，無法估計此頻帶的小波功率。';
     }
     function render(payload) {
         series=normalize(payload);const select=$('w8-joint');select.replaceChildren();
         if(!series.length){const o=document.createElement('option');o.textContent='尚無資料';select.append(o);select.disabled=true;$('w8-status').textContent='尚無有效分析資料；等待後端提供本次訓練結果。';}
-        else{series.forEach((s,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=`${jointNames[s.joint]}（${s.coordinate_system.toUpperCase()}）`;select.append(o);});select.disabled=false;select.value='0';$('w8-status').textContent='已接收分析資料；缺少的統計或小波結果不會自行補值。';}
+        else{series.forEach((s,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=`${jointNames[s.joint]}（${s.coordinate_system.toUpperCase()}）`;select.append(o);});select.disabled=false;select.value='0';$('w8-status').textContent='左右手肘與上臂外展分開計算。休息、暫停或缺失的影格不跨段計算角速度。';}
         $('w8-csv').disabled=!series.length;$('w8-pdf').disabled=!series.length;displaySelected();return series.length;
     }
     function csvText(){
-        const rows=['joint,coordinate_system,segment_id,time_s,angle_deg,velocity_deg_s'];
-        for(const s of series)for(const p of s.samples)rows.push([s.joint,s.coordinate_system,p.segment_id,p.time_s,p.angle_deg??'',p.velocity_deg_s??''].join(','));
+        const rows=['joint,coordinate_system,segment_id,time_s,angle_deg,velocity_deg_s,mean_angle_deg,std_angle_deg,min_angle_deg,max_angle_deg,rom_deg,angle_cv_pct,mean_abs_angular_velocity_deg_s,max_abs_angular_velocity_deg_s'];
+        for(const s of series)for(const p of s.samples)rows.push([s.joint,s.coordinate_system,p.segment_id,p.time_s,p.angle_deg??'',p.velocity_deg_s??'',
+            ...fields.map(([k])=>s.statistics[k]??''),s.statistics.mean_abs_angular_velocity_deg_s??'',
+            s.statistics.max_abs_angular_velocity_deg_s??''].join(','));
         return '\uFEFF'+rows.join('\r\n')+'\r\n';
     }
     $('w8-joint').addEventListener('change',displaySelected);

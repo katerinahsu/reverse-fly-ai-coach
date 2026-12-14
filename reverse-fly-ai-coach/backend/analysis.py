@@ -321,7 +321,7 @@ def measure_recorded_pose(pose_frame):
     return row
 
 
-def score_recording(rows):
+def score_recording(rows, *, target_lift=TARGET_LIFT):
     """Segment using the branch's 3D rep counter and score the common peak."""
     data = [(row["time_seconds"], row["left_lift"], row["right_lift"]) for row in rows]
     segments, _ = count_reps(data, attempt_rise=ATTEMPT_RISE)
@@ -360,7 +360,7 @@ def score_recording(rows):
             sides[side] = {
                 "lift": lift,
                 "elbow": elbow,
-                "lift_passed": None if tracking_lost else lift >= TARGET_LIFT,
+                "lift_passed": None if tracking_lost else lift >= target_lift,
                 "elbow_passed": None
                 if tracking_lost or elbow is None
                 else check_elbow_angle(elbow)["status"] == "correct",
@@ -396,7 +396,7 @@ def score_recording(rows):
         "failed_reps": scored - passed,
         "unreadable_reps": unreadable,
         "pass_rate": round(100 * passed / scored, 1) if scored else None,
-        "target_lift": TARGET_LIFT,
+        "target_lift": target_lift,
         "reps": reps,
     }
 

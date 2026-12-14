@@ -4,6 +4,7 @@
     const input = $('video-file'), preview = $('video-preview'), drop = $('video-drop');
     const selected = $('video-selected'), status = $('video-status');
     const maxBytes = 100 * 1024 * 1024, maxSeconds = 120;
+    let uploadId;
     let objectURL = null, activeFile = null;
     function message(text, error = false) {
         status.textContent = text;
@@ -12,6 +13,7 @@
     function clear() {
         activeFile = null;
         results.hidden = true;
+        ['video-sets','video-reps','video-weight'].forEach(id => $(id).disabled = false);
         submit.disabled = true;
         $('progress').textContent = '';
         preview.pause();
@@ -30,6 +32,7 @@
         if (!/\.(mp4|mov|avi|webm)$/i.test(file.name)) { message('請選擇 MP4、MOV、AVI 或 WebM 影片。', true); return; }
         if (file.size === 0 || file.size > maxBytes) { message('影片不可為空檔，單檔上限 100 MB。', true); return; }
         activeFile = file;
+        uploadId = crypto.randomUUID();
         submit.disabled = false;
         objectURL = URL.createObjectURL(file);
         $('video-name').textContent = `${file.name}（${(file.size / 1024 / 1024).toFixed(2)} MB）`;
@@ -108,9 +111,9 @@
             const verdict = row.insertCell();
             verdict.textContent = statusLabels[rep.status];
             verdict.className = `video-${rep.status}`;
-            if (rep.tracking_lost) {
+            if (rep.notes?.length) {
                 const reason = document.createElement("small");
-                reason.textContent = "骨架追蹤中斷";
+                reason.textContent = rep.notes.join("、");
                 verdict.append(reason);
             }
         }
@@ -134,22 +137,36 @@
         const body = new FormData();
         body.append('video', file);
         submit.disabled = true;
+        ['video-sets','video-reps','video-weight'].forEach(id => $(id).disabled = true);
         results.hidden = true;
         message('影片已選擇');
         progress.textContent = '正在逐幀分析，請稍候…';
         try {
-            const response = await fetch('/api/analyze-video', {method:'POST', body});
+            const params = new URLSearchParams();
+            for (const [key,id] of [['target_sets','video-sets'],['target_reps','video-reps'],['dumbbell_weight_kg','video-weight']]) {
+                if ($(id).value !== '') params.set(key, $(id).value);
+            }
+            const response = await fetch('/api/analyze-video?' + params, {
+                method:'POST', body, headers:{'X-Upload-ID': uploadId}
+            });
             const data = await response.json();
             if (activeFile !== file) return;
             if (!response.ok) throw new Error(data.error || data.detail || '分析失敗');
             renderResults(data);
+            $('open-report').hidden = !data.session_id;
+            if (data.session_id) $('open-report').href='/summary?id='+data.session_id;
             const weight = $('video-weight').value;
             progress.textContent = '分析完成，點選次數可回看動作頂點。' +
                 (weight === '' ? '' : ' 雙手總負重 ' + (Number(weight)*2*data.total_reps).toFixed(1) + ' kg');
         } catch (error) {
             if (activeFile === file) progress.textContent = '分析失敗，' + error.message;
         } finally {
-            if (activeFile === file) submit.disabled = false;
+            if (activeFile === file && !$('open-report').hidden && !results.hidden) {
+                progress.textContent += ' 已寫入歷史紀錄。';
+            } else if (activeFile === file) {
+                submit.disabled = false;
+                ['video-sets','video-reps','video-weight'].forEach(id => $(id).disabled = false);
+            }
         }
     });
 })();

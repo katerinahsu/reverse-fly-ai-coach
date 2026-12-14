@@ -553,7 +553,7 @@ async function analyzeFrame(currentRun) {
 
         if (!running || currentRun !== runId) return;
 
-        const response = await fetch(
+        const response = await (window.lastPoseRequest = fetch(
             "/api/analyze",
             {
 
@@ -562,13 +562,14 @@ async function analyzeFrame(currentRun) {
                 headers: {
 
                     "Content-Type": "image/jpeg",
+                    ...window.ReverseFlyTraining.frameHeaders(),
 
                     "X-Session-ID": sessionId
                 },
 
                 body: blob
             }
-        );
+        ));
 
         const result = await response.json();
 

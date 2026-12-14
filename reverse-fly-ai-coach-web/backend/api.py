@@ -268,7 +268,8 @@ def upload_video():
             video.save(filename)
             if filename.stat().st_size > MAX_FILE_BYTES:
                 raise RequestEntityTooLarge()
-            return jsonify(analyze_recording(filename))
+            analyze = current_app.config.get("RECORDING_ANALYZER", analyze_recording)
+            return jsonify(analyze(filename))
     except RequestEntityTooLarge:
         return jsonify(error="影片檔案大小上限為 100 MB。"), 413
     except InvalidVideo as error:

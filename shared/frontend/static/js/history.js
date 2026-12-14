@@ -675,6 +675,13 @@
         });
 
 
+        if (record.source) {
+            const report = document.createElement('a');
+            report.href = '/summary?id=' + record.session_id;
+            report.textContent = (record.source === 'live' ? '即時訓練' : '錄影分析') + '・逐下結果與完整報告 →';
+            report.style.cssText = 'display:block;padding:12px;color:var(--green);font-weight:bold';
+            card.appendChild(report);
+        }
         card.appendChild(details);
 
         return card;

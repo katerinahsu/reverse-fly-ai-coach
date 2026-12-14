@@ -1,5 +1,10 @@
 
 from pathlib import Path
+from uuid import UUID, uuid4
+from pydantic import ValidationError
+from fastapi.responses import JSONResponse
+from backend import reports
+from backend.training import recording
 
 from threading import Lock
 from starlette.concurrency import run_in_threadpool
@@ -7,6 +12,7 @@ from werkzeug.test import Client
 from web_app import app as vision
 from backend.api import upload_video
 
+vision.config["RECORDING_ANALYZER"] = recording
 vision.add_url_rule("/api/analyze-video", view_func=upload_video, methods=["POST"])
 camera_lock = Lock()
 video_lock = Lock()
@@ -23,6 +29,7 @@ from backend.main import app
 from backend.profile_routes import router as profile_router
 
 app.include_router(profile_router)
+app.include_router(reports.router)
 
 
 # ==============================
@@ -79,11 +86,37 @@ async def vision_request(request, path):
     headers = {key: request.headers[key] for key in ("Content-Type", "X-Session-ID")
                if key in request.headers}
 
+    uid = request.session["user_id"]
+    try:
+        if video:
+            plan = reports.Plan.model_validate(dict(request.query_params))
+            token = str(UUID(request.headers.get("X-Upload-ID", str(uuid4()))))
+        elif path == "/api/analyze" and request.headers.get("X-Workout"):
+            token = str(UUID(request.headers["X-Workout"]))
+            group = int(request.headers["X-Set"])
+            part = int(request.headers["X-Part"])
+            if not (1 <= group <= 10 and part >= 0):
+                raise ValueError
+    except (KeyError, ValueError, ValidationError):
+        raise HTTPException(422, "請檢查訓練設定與重量")
+
     def dispatch():
         with (video_lock if video else camera_lock):
             result = Client(vision, use_cookies=False).open(
                 path, method=request.method, query_string=request.url.query,
                 data=bytes(body), headers=headers)
+            if result.status_code == 200 and video:
+                data = result.get_json()
+                if data["total_reps"]:
+                    data["session_id"] = reports.save(uid, token, "video", plan, data)
+                data.pop("samples")
+                return JSONResponse(data)
+            if result.status_code == 200 and path == "/api/analyze":
+                data = result.get_json()
+                if request.headers.get("X-Workout"):
+                    reports.live_frame(uid, token, group, part, data)
+                data.pop("measurement", None)
+                return JSONResponse(data)
             return Response(result.data, status_code=result.status_code,
                             headers={"Content-Type": result.content_type})
 

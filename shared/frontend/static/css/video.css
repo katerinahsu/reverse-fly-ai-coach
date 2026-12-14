@@ -35,3 +35,6 @@
 .video-jump {border:0;border-radius:12px;padding:10px;color:var(--green);background:var(--light-green);cursor:pointer}
 .video-incorrect {color:#a32642}
 .video-correct {color:#176249}
+
+#open-report[hidden] {display:none}
+#rep-results td:last-child {min-width:200px;white-space:normal;line-height:1.6}

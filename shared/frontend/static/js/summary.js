@@ -328,8 +328,39 @@
         const kg = v => `${Math.round(v * 10) / 10} kg`;
         setText("summary-weight", weight === null ? "--" : kg(weight));
         setText("summary-volume", weight === null ? "--" : kg(weight * 2 * result.total_reps));
-        const source = result.analysis_source === "backend_test" ? "後端計數測試" : "前端計數測試";
-        setText("result-source", `${source}・本機成果預覽；整場統計及重量尚未同步至資料庫。${result.analysis_failed ? " 本次分析曾發生異常，結果可能不完整。" : ""}`);
+        setText("result-source", result.session_id
+            ? (result.source === 'live' ? '即時訓練' : '錄影分析') + ' · ' + result.training_date + ' · 已儲存至歷史紀錄'
+            : '本機成果預覽');
+        if (result.session_id) {
+            $('attempts').hidden = false;
+            const angle = n => n == null ? '—' : n.toFixed(2)+'°';
+            for (const rep of result.reps) {
+                const line = document.createElement('article');
+                line.className = 'attempt ' + rep.status;
+                const title = document.createElement('strong');
+                const verdict = {correct:'合格', incorrect:'未達標', unreadable:'無法評估'}[rep.status];
+                title.textContent = '第 '+rep.set_number+' 組 · 累計第 '+rep.rep+' 下 · '+verdict;
+                const angles = document.createElement('p');
+                angles.textContent = '手肘（左／右） '+angle(rep.left.elbow)+' ／ '+angle(rep.right.elbow)+
+                    '　幅度（左／右） '+angle(rep.left.lift)+' ／ '+angle(rep.right.lift);
+                const why = document.createElement('p');
+                why.textContent = rep.notes.join('、');
+                line.append(title,angles,why);
+                $('attempt-list').append(line);
+            }
+        }
+        if (!result.target_sets || !result.target_reps) {
+            setText('summary-title','本次錄影分析');
+            setText('completed-sets',result.completed_sets+' 組');
+            setText('total-reps', result.total_reps+' 下');
+            setText('training-time',formatTime(result.training_seconds));
+            setText('completion-rate','—');
+            setText('progress-text','未設定完整目標');
+            setText('completion-message','合格率依可評估的動作計算。');
+            $('completion-progress').hidden = true;
+            displayQuality(result);
+            return;
+        }
 
         // 預計總動作次數
 
@@ -397,7 +428,7 @@
 
         if (
             result.completed_sets
-            === result.target_sets
+            === result.target_sets && result.total_reps >= targetTotal
         ) {
 
             setText(
@@ -684,7 +715,7 @@
 
         for (const [code, count] of entries) {
 
-            const info = ERROR_INFO[code];
+            const info = ERROR_INFO[code] ?? {title:code, advice:'請對照逐下判定。'};
 
 
             const item = document.createElement(
@@ -734,14 +765,18 @@
     // 7. 初始化
     // ==============================
 
-    const result = getTrainingResult();
-
-    displayResult(result);
-
-
-    console.log(
-        "成果頁面接收的訓練數據：",
-        result
-    );
-
+    const sid = new URLSearchParams(location.search).get('id');
+    if (sid && /^\d+$/.test(sid)) {
+        window.addEventListener('DOMContentLoaded', async () => {
+            try {
+                const result = await API.request('/api/history/' + sid);
+                displayResult(result);
+                window.ReverseFlyW8.render(result.analysis);
+            } catch (error) {
+                setText('result-source','報告載入失敗，' + error.message);
+            }
+        });
+    } else {
+        displayResult(getTrainingResult());
+    }
 })();
