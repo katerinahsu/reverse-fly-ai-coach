@@ -1,44 +1,31 @@
-[README .md](https://github.com/user-attachments/files/36198797/README.md)
 # 反向飛鳥 AI 教練
 
-上傳一組俯身反向飛鳥的錄影，網頁會逐下顯示左右手肘角度、左右上臂開合幅度與達標判定，並計算整組動作合格率。點擊結果表中的時間，可跳回影片的動作頂點。網頁也提供即時攝影與姿態校正。
+整合 [integration 的 e810667](https://github.com/achi131830/reverse-fly-ai-coach/commit/e810667) 與原本三份錄影分析程式。請下載整個 main，保留共用的 [shared](shared/)。
 
-## 開始使用
+| 版本 | 進入目錄 |
+| --- | --- |
+| [主程式](reverse-fly-ai-coach/) | `cd reverse-fly-ai-coach` |
+| [網頁版](reverse-fly-ai-coach-web/) | `cd reverse-fly-ai-coach-web` |
+| [網頁與命令列版](reverse-fly-ai-coach%202/) | `cd "reverse-fly-ai-coach 2"` |
 
-建議使用 Python 3.12。在專案根目錄執行以下指令。
+## 啟動
 
-**macOS／Linux**
+使用 Python 3.12，進入選定的版本目錄後執行下列指令。Windows 請將 `.venv/bin/python` 換成 `.venv\Scripts\python.exe`。
 
 ```bash
-python3 -m venv .venv
-.venv/bin/python -m pip install -r frontend/requirements.txt -r opencv_mediapipe/requirements.txt
+python -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
 .venv/bin/python -m frontend.web_app
 ```
 
-**Windows PowerShell**
+開啟 [本機登入頁](http://127.0.0.1:8003/login)，第一次使用請建立帳號。一次啟動一版，按 Ctrl+C 關閉。首次啟動會建立 SQLite 資料庫。請勿提交本機資料庫。正式環境應另設 SESSION_SECRET，預設重啟後需重新登入。
 
-```powershell
-py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r frontend/requirements.txt -r opencv_mediapipe/requirements.txt
-.\.venv\Scripts\python.exe -m frontend.web_app
-```
+## 功能與限制
 
-終端機顯示伺服器已啟動後，保持終端機運作，再開啟[錄影分析頁](http://127.0.0.1:8000/video)。如果瀏覽器顯示「拒絕連線」，先確認終端機中的服務仍在執行。
-
-1. 選擇包含一組動作的影片，再按「開始分析」。
-2. 查看逐下的左右角度、幅度判定和整組合格率。
-
-支援 MP4、MOV、AVI、WebM，單檔上限為 100 MB、2 分鐘。請用固定機位拍攝單人，讓雙肩、手肘和手腕入鏡，並在影片開頭和結尾保留雙臂放下的畫面。
-
-## 程式分工
-
-| 目錄 | 職責 | 主要 Python 檔案 |
-| --- | --- | --- |
-| `frontend/` | 啟動 Flask 網頁，呈現影片上傳、預覽和分析結果。HTML、CSS、JavaScript 分別放在 `templates/` 和 `static/`。 | [web_app.py](frontend/web_app.py) |
-| `backend/` | 接收上傳與即時影格，將骨架資料轉成逐下判定和整組結果。 | [api.py](backend/api.py)、[analysis.py](backend/analysis.py) |
-| `opencv_mediapipe/` | OpenCV 讀取影片和時間戳，MediaPipe 擷取 2D／3D 骨架，並處理即時追蹤品質與校正。 | [vision.py](opencv_mediapipe/vision.py)、[tracking.py](opencv_mediapipe/tracking.py) |
-
-資料流為 **上傳影片 → OpenCV 解碼 → MediaPipe 擷取骨架 → 後端計次與評分 → 網頁顯示**。MediaPipe 模型隨專案放在 `opencv_mediapipe/assets/models/`。
+- 即時訓練沿用 integration 的攝影機校正、倒數、重量設定、組間休息和成果頁。即時預設沿用前端計數，與錄影評分規則仍有差異。
+- 首頁選「上傳影片」，拖曳單組 MP4、MOV、AVI 或 WebM，按「開始分析影片」。限制 100 MB、120 秒。點次數可跳回可預覽影片的動作頂點。
+- 選填重量以單手計算。當次總負重按雙手重量乘以完成次數計算。錄影暫存檔處理完即刪除，結果不寫入歷史紀錄。完整重量歷史和 Wavelet 資料仍待串接。
+- 新版頁面在 `shared/frontend`，帳號及歷史 API 在 `shared/backend`，資料庫在 `shared/database`。各版本的 `backend` 與 `opencv_mediapipe` 負責錄影分析。GitHub 完整專案使用同層的 shared，各獨立 ZIP 內含一份 shared。
 
 ## 評分規則
 
@@ -51,4 +38,4 @@ py -3.12 -m venv .venv
 
 兩項都達標才記為合格。完成但幅度不足的嘗試仍會計次。骨架追蹤中斷或頂點手腕無法判讀時，該下標為「無法評估」。**整組合格率 = 合格下數 ÷ 可評估下數 × 100%**。若可評估下數為零，頁面會顯示「無可評估次數」。
 
-評分門檻集中在 [backend/analysis.py](backend/analysis.py)。正式使用前，可用團隊錄製並人工標註的影片校準門檻與拍攝角度。
+評分門檻集中在 [backend/analysis.py](reverse-fly-ai-coach/backend/analysis.py)。正式使用前，可用團隊錄製並人工標註的影片校準門檻與拍攝角度。

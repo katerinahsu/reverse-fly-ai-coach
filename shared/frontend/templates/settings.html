@@ -1,0 +1,228 @@
+
+<!DOCTYPE html>
+<html lang="zh-Hant">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>訓練設定｜俯身飛鳥 AI 教練</title>
+
+    <link rel="stylesheet" href="../static/css/common.css?v=palette-v2">
+    <link rel="stylesheet" href="../static/css/settings.css?v=palette-v2">
+    <script src="/static/js/site_language.js?v=1" defer></script>
+</head>
+
+<body>
+
+    <main class="settings-container">
+
+        <header class="settings-header">
+            <h1>訓練設定</h1>
+            <p>Training Settings</p>
+        </header>
+
+        <p id="demo-notice" class="demo-notice" hidden>
+            前端展示模式・歷史數據為示範資料
+        </p>
+
+        <!-- 歷史訓練紀錄 -->
+
+        <section class="record-grid">
+
+            <article class="record-card previous-card">
+
+                <h2>前一次紀錄</h2>
+
+                <div id="previous-record">
+                    尚未載入紀錄
+                </div>
+
+                <button id="apply-previous"
+                        class="apply-button pink-button"
+                        type="button" disabled>
+                    套用前次菜單
+                </button>
+
+            </article>
+
+            <article class="record-card best-card">
+
+                <h2>最佳紀錄</h2>
+
+                <div id="best-record">
+                    尚未載入紀錄
+                </div>
+
+                <button id="apply-best"
+                        class="apply-button green-button"
+                        type="button" disabled>
+                    套用最佳菜單
+                </button>
+
+            </article>
+
+        </section>
+
+        <!-- 設定本次訓練 -->
+
+        <form id="settings-form" method="post">
+
+            <h2 class="section-title">
+                設定本次訓練菜單（可手動輸入）
+            </h2>
+
+            <div class="setting-card">
+
+                <label for="target-sets">
+                    訓練組數
+                </label>
+
+                <div class="number-control">
+
+                    <button type="button"
+                            data-target="target-sets"
+                            data-change="-1">−</button>
+
+                    <input id="target-sets"
+                           type="number"
+                           min="1" max="10" step="1"
+                           value="3" required>
+
+                    <span>組</span>
+
+                    <button type="button"
+                            data-target="target-sets"
+                            data-change="1">＋</button>
+
+                </div>
+
+            </div>
+
+            <div class="setting-card pink-setting">
+
+                <label for="target-reps">
+                    每組次數
+                </label>
+
+                <div class="number-control">
+
+                    <button type="button"
+                            data-target="target-reps"
+                            data-change="-1">−</button>
+
+                    <input id="target-reps"
+                           type="number"
+                           min="1" max="50" step="1"
+                           value="12" required>
+
+                    <span>下</span>
+
+                    <button type="button"
+                            data-target="target-reps"
+                            data-change="1">＋</button>
+
+                </div>
+
+            </div>
+
+            <div class="setting-card">
+
+                <label for="rest-seconds">
+                    組間休息時間
+                </label>
+
+                <div class="number-control">
+
+                    <button type="button"
+                            data-target="rest-seconds"
+                            data-change="-15">−</button>
+
+                    <input id="rest-seconds"
+                           type="number"
+                           min="0" max="300" step="1"
+                           value="60" required>
+
+                    <span>秒</span>
+
+                    <button type="button"
+                            data-target="rest-seconds"
+                            data-change="15">＋</button>
+
+                </div>
+
+            </div>
+
+            <div class="setting-card pink-setting">
+                <label for="dumbbell-weight">單手啞鈴重量</label>
+                <div class="number-control">
+                    <button type="button" data-target="dumbbell-weight"
+                            data-change="-0.5">−</button>
+                    <input id="dumbbell-weight" type="number"
+                           min="0" max="100" step="0.1"
+                           placeholder="0" required>
+                    <span>kg</span>
+                    <button type="button" data-target="dumbbell-weight"
+                            data-change="0.5">＋</button>
+                </div>
+            </div>
+
+            <!-- 訓練概覽 -->
+
+            <section class="overview-card">
+
+                <h2>本次訓練概覽</h2>
+
+                <div class="overview-grid">
+
+                    <div>
+                        <p>預計總動作次數</p>
+                        <h3 id="total-reps">36 下</h3>
+                    </div>
+
+                    <div>
+                        <p>預計總休息時間</p>
+                        <h3 id="total-rest">2 分 0 秒</h3>
+                    </div>
+
+                    <div>
+                        <p>雙手合計重量</p>
+                        <h3 id="total-weight">--</h3>
+                    </div>
+                    <div>
+                        <p>預計訓練總負重</p>
+                        <h3 id="planned-volume">--</h3>
+                    </div>
+
+                </div>
+
+            </section>
+
+            <p id="settings-message"
+               class="demo-notice"
+               role="status"
+               hidden>
+            </p>
+
+            <button class="primary-button"
+                    type="submit">
+                進入訓練
+            </button>
+
+        </form>
+
+        <a class="back-button"
+           href="/home"
+           data-page="home">
+            ← 返回首頁
+        </a>
+
+    </main>
+
+    <script src="../static/js/api.js?v=palette-v1"></script>
+    <script src="../static/js/settings.js?v=palette-v1"></script>
+
+</body>
+
+</html>

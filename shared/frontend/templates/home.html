@@ -1,0 +1,334 @@
+
+<!DOCTYPE html>
+<html lang="zh-Hant">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>首頁｜俯身飛鳥 AI 教練</title>
+
+    <link rel="stylesheet" href="../static/css/common.css?v=palette-v2">
+    <link rel="stylesheet" href="../static/css/home.css?v=guide-v2">
+    <script src="/static/js/site_language.js?v=guide-v2" defer></script>
+</head>
+
+<body>
+
+    <main class="home-container">
+
+        <!-- 共用 SVG 圖示 -->
+
+        <svg xmlns="http://www.w3.org/2000/svg"
+             width="0"
+             height="0"
+             style="position:absolute"
+             aria-hidden="true">
+
+            <symbol id="icon-dumbbell" viewBox="0 0 24 24">
+                <path d="M6 12h12"/>
+                <rect x="3" y="7" width="3" height="10" rx="1"/>
+                <rect x="18" y="7" width="3" height="10" rx="1"/>
+                <path d="M1 10v4M23 10v4"/>
+            </symbol>
+
+            <symbol id="icon-flame" viewBox="0 0 24 24">
+                <path d="M12 2c1 5 8 7 8 13a8 8 0 0 1-16 0c0-3 2-6 5-8-1 4 1 5 2 5 3-3 1-7 1-10z"/>
+            </symbol>
+
+            <symbol id="icon-calendar" viewBox="0 0 24 24">
+                <rect x="3" y="5" width="18" height="16" rx="2"/>
+                <path d="M7 2v6M17 2v6M3 10h18M8 15l3 3 5-5"/>
+            </symbol>
+
+            <symbol id="icon-activity" viewBox="0 0 24 24">
+                <rect x="3" y="3" width="18" height="18" rx="4"/>
+                <path d="M5 14h3l3-5 3 7 3-4h2"/>
+            </symbol>
+
+            <symbol id="icon-chart" viewBox="0 0 24 24">
+                <path d="M3 17l6-6 4 4 8-10M4 21v-2M9 21v-5M14 21v-3M19 21v-9"/>
+            </symbol>
+
+            <symbol id="icon-clipboard" viewBox="0 0 24 24">
+                <rect x="5" y="5" width="14" height="16" rx="2"/>
+                <rect x="9" y="3" width="6" height="4" rx="1"/>
+                <path d="M9 11h6M9 15h6M9 18h4"/>
+            </symbol>
+
+            <symbol id="icon-logout" viewBox="0 0 24 24">
+                <path d="M10 17l5-5-5-5M15 12H3M14 3h6a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1h-6"/>
+            </symbol>
+
+        </svg>
+
+
+        <!-- 頁首 -->
+
+        <header class="home-header">
+
+            <div class="home-brand">
+
+                <svg class="home-icon" aria-hidden="true">
+                    <use href="#icon-dumbbell"/>
+                </svg>
+
+                <div>
+                    <h1>俯身飛鳥 AI 教練</h1>
+                    <p>Reverse Fly AI Coach</p>
+                </div>
+
+            </div>
+
+            <div class="home-account">
+                <button type="button" class="home-account-name" id="home-profile-trigger" aria-haspopup="dialog" aria-label="查看個人資料"><svg class="home-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg><span id="header-username">使用者</span></button>
+                <a class="home-help-link" href="#home-guide"><svg class="home-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 17h.01"/></svg>使用說明</a>
+                <button class="logout-button"
+                    id="logout-button"
+                    type="button">
+
+                <svg class="home-icon" aria-hidden="true">
+                    <use href="#icon-logout"/>
+                </svg>
+
+                登出
+
+            </button>
+            </div>
+
+        </header>
+
+
+        <!-- 展示模式通知 -->
+
+        <p class="demo-notice"
+           id="demo-notice"
+           hidden>
+
+            前端展示模式・以下訓練數據為示範資料
+
+        </p>
+
+        <p id="home-message"
+           class="demo-notice"
+           role="status"
+           hidden>
+        </p>
+
+
+        <!-- 歡迎區域 -->
+
+        <section class="welcome-card">
+
+            <h2>
+                歡迎回來，<span id="username">使用者</span>！
+            </h2>
+
+            <p>今天準備好開始訓練了嗎？</p>
+            <svg class="welcome-art" viewBox="0 0 150 100" aria-hidden="true"><circle cx="106" cy="19" r="9"/><path d="M99 30 66 48 48 78 34 93m32-45 22 10 5 31M98 34 116 58 136 47M88 58l-21 35M28 94h13m45-4h13m29-44 14 6"/></svg>
+
+        </section>
+
+
+        <!-- 個人訓練統計 -->
+
+        <section class="home-stats">
+
+            <article class="home-stat pink-stat">
+
+                <svg class="home-icon" aria-hidden="true">
+                    <use href="#icon-flame"/>
+                </svg>
+
+                <p>連續訓練</p>
+
+                <h2>
+                    <span id="current-streak">--</span> 天
+                </h2>
+
+            </article>
+
+            <article class="home-stat green-stat">
+
+                <svg class="home-icon" aria-hidden="true">
+                    <use href="#icon-calendar"/>
+                </svg>
+
+                <p>累積訓練</p>
+
+                <h2>
+                    <span id="total-sessions">--</span> 次
+                </h2>
+
+            </article>
+
+            <article class="home-stat pink-stat">
+
+                <svg class="home-icon" aria-hidden="true">
+                    <use href="#icon-activity"/>
+                </svg>
+
+                <p>累積動作</p>
+
+                <h2>
+                    <span id="total-reps">--</span> 下
+                </h2>
+
+            </article>
+
+        </section>
+
+
+        <!-- 功能選單 -->
+
+        <nav class="menu-list">
+
+            <a class="menu-card training-menu"
+               href="/settings"
+               data-page="settings">
+
+                <svg class="home-icon" aria-hidden="true">
+                    <use href="#icon-dumbbell"/>
+                </svg>
+
+                <div class="menu-content">
+
+                    <h2>開始訓練</h2>
+
+                    <p>即時動作辨識與 AI 教練</p>
+                    <span class="menu-cta">立即開始 ›</span>
+
+                </div>
+
+                <span class="menu-arrow">›</span>
+
+            <svg class="menu-art" viewBox="0 0 80 80" aria-hidden="true"><circle cx="52" cy="17" r="6"/><path d="m48 25-18 11-9 20m9-20 13 7 3 20m-2-36 15 12 11-6M16 58h10m15 8h11M5 14V5h12m58 9V5H63M5 66v9h12m58-9v9H63"/><rect x="63" y="26" width="12" height="4" rx="2"/></svg>
+            </a>
+
+
+            <a class="menu-card video-menu" href="/video" data-page="video">
+                <svg class="home-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="3" y="5" width="18" height="14" rx="2"/>
+                    <path d="m10 9 5 3-5 3z"/>
+                </svg>
+                <div class="menu-content">
+                    <h2>上傳影片</h2>
+                    <p>上傳健身影片進行飛鳥動作分析</p>
+                    <span class="menu-cta">上傳分析 ›</span>
+                </div>
+                <span class="menu-arrow">›</span>
+            <svg class="menu-art" viewBox="0 0 80 80" aria-hidden="true"><circle cx="52" cy="17" r="6"/><path d="m48 25-18 11-9 20m9-20 13 7 3 20m-2-36 15 12 11-6M16 58h10m15 8h11M5 14V5h12m58 9V5H63M5 66v9h12m58-9v9H63"/><rect x="63" y="26" width="12" height="4" rx="2"/></svg>
+            </a>
+
+
+            <a class="menu-card history-menu"
+               href="/history"
+               data-page="history">
+
+                <svg class="home-icon" aria-hidden="true">
+                    <use href="#icon-chart"/>
+                </svg>
+
+                <div class="menu-content">
+
+                    <h2>歷史訓練紀錄</h2>
+
+                    <p>查看訓練成果、打卡及進步趨勢</p>
+                    <span class="menu-cta">查看訓練成果 ›</span>
+
+                </div>
+
+                <span class="menu-arrow">›</span>
+
+            </a>
+
+
+            <a class="menu-card error-menu"
+               href="/errors"
+               data-page="errors">
+
+                <svg class="home-icon" aria-hidden="true">
+                    <use href="#icon-clipboard"/>
+                </svg>
+
+                <div class="menu-content">
+
+                    <h2>錯誤動作紀錄</h2>
+
+                    <p>了解動作問題與改善方式</p>
+                    <span class="menu-cta">了解動作問題 ›</span>
+
+                </div>
+
+                <span class="menu-arrow">›</span>
+
+            </a>
+
+        </nav>
+
+        <section class="home-guide" id="home-guide" aria-labelledby="home-guide-title" data-guide-version="2">
+    <h2 id="home-guide-title">使用說明</h2>
+    <p class="home-guide-intro">認識四大功能，依照你的訓練需求選擇適合的工具。</p>
+    <ul class="home-guide-steps home-feature-guide">
+        <li><span class="home-guide-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8v8m12-8v8M3 10v4m18-4v4M6 12h12"/></svg></span><h3>開始訓練</h3><p>設定組數、次數、休息時間及啞鈴重量，開啟攝影機並完成校正，即可開始即時骨架辨識與動作計數。訓練結束後查看成果。</p></li>
+        <li><span class="home-guide-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg></span><h3>上傳影片</h3><p>選擇或拖曳事先拍攝的訓練影片，預覽並填寫訓練資訊。按下分析即可查看逐下角度與整組合格率。</p></li>
+        <li><span class="home-guide-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 16l4-5 4 2 5-7m-5 0h5v5"/></svg></span><h3>歷史訓練紀錄</h3><p>查看歷次訓練、打卡月曆、重量與總負重趨勢，以及個人最佳成績。目前部分紀錄仍待資料串接。</p></li>
+        <li><span class="home-guide-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="16" rx="2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 11h6m-6 4h6m-6 3h4"/></svg></span><h3>錯誤動作紀錄</h3><p>查看錯誤率變化、常見錯誤動作及改善建議。錯誤類型與完整明細將於後端串接後提供。</p></li>
+    </ul>
+    <p class="home-guide-note">動作判斷僅供練習參考，請依照自身狀況調整訓練。</p>
+</section>
+        <dialog class="home-profile-dialog" id="home-profile-dialog" aria-labelledby="home-profile-title">
+            <div class="home-profile-heading"><h2 id="home-profile-title">個人資料</h2><button class="home-profile-close" id="home-profile-close" type="button" aria-label="關閉個人資料">×</button></div>
+            <form id="profile-name-form" class="profile-edit-form" novalidate>
+                <fieldset id="profile-name-fields" disabled>
+                    <legend>修改帳號與名字</legend>
+                    <label for="profile-username">登入帳號</label>
+                    <input id="profile-username" type="text" required minlength="4" maxlength="30" autocomplete="username" aria-describedby="profile-username-hint">
+                    <p id="profile-username-hint" class="profile-hint">4～30 個小寫英文字母、數字或底線。</p>
+                    <label for="profile-name">顯示名稱</label>
+                    <input id="profile-name" type="text" required maxlength="40" autocomplete="nickname">
+                    <label for="profile-identity-password">目前密碼（變更登入帳號時必填）</label>
+                    <input id="profile-identity-password" type="password" maxlength="1024" autocomplete="current-password">
+                    <p class="profile-hint">帳號修改成功後，請使用新帳號重新登入；原有訓練紀錄不變。</p>
+                    <button type="submit" class="profile-save">儲存帳號與名字</button>
+                </fieldset>
+            </form>
+            <form id="profile-password-form" class="profile-edit-form" novalidate>
+                <fieldset id="profile-password-fields" disabled>
+                    <legend>修改密碼</legend>
+                    <label for="profile-current-password">目前密碼</label>
+                    <input id="profile-current-password" type="password" required maxlength="1024" autocomplete="current-password">
+                    <label for="profile-new-password">新密碼</label>
+                    <input id="profile-new-password" type="password" required minlength="12" maxlength="1024" autocomplete="new-password" aria-describedby="profile-password-rule">
+                    <p id="profile-password-rule" class="profile-hint">密碼長度須介於 12～1024 個字元，且不能與目前密碼相同。</p>
+                    <label for="profile-confirm-password">確認新密碼</label>
+                    <input id="profile-confirm-password" type="password" required minlength="12" maxlength="1024" autocomplete="new-password" aria-describedby="profile-confirm-rule">
+                    <p id="profile-confirm-rule" class="profile-hint">兩次輸入的新密碼必須一致。</p>
+                    <button type="submit" class="profile-save">更新密碼</button>
+                </fieldset>
+            </form>
+            <div class="profile-edit-form profile-language"><label for="profile-language">網站語言</label><select id="profile-language"><option value="zh-Hant">繁體中文</option><option value="en">English</option></select></div>
+            <p class="home-profile-note" id="home-profile-note" role="status" aria-live="polite" hidden></p>
+        </dialog>
+
+
+    <footer class="home-contact home-contact-v2" aria-labelledby="home-contact-title">
+    <div class="home-contact-heading"><div><h2 id="home-contact-title">聯絡我們</h2><p>俯身飛鳥 AI 教練開發團隊</p></div><p class="home-contact-demo">示範聯絡資訊，非正式聯絡管道。</p></div>
+    <div class="home-contact-grid">
+        <div class="home-contact-item"><span class="home-contact-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span><div><h3>電子信箱</h3><p data-rf-no-translate>support@reversefly.example</p></div></div>
+        <div class="home-contact-item"><span class="home-contact-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".8" fill="currentColor" stroke="none"/></svg></span><div><h3>Instagram</h3><p data-rf-no-translate>@reverseflyai_demo</p></div></div>
+        <div class="home-contact-item"><span class="home-contact-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M13 21V11h3m-7 0h4V8q0-3 3-3"/></svg></span><div><h3>Facebook</h3><p data-rf-no-translate>Reverse Fly AI Coach Demo</p></div></div>
+        <div class="home-contact-item"><span class="home-contact-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h4l2 5-3 2q2 4 6 6l2-3 5 2v4q0 2-3 2C9 20 4 15 3 6q0-3 2-3Z"/></svg></span><div><h3>聯絡電話</h3><p data-rf-no-translate>+1 (202) 555-0147</p></div></div>
+    </div>
+</footer>
+    </main>
+
+    <script src="../static/js/api.js?v=palette-v1"></script>
+    <script src="../static/js/home.js?v=profile-edit-v1"></script>
+
+    <script src="../static/js/home_profile.js?v=profile-v2"></script>
+</body>
+
+</html>

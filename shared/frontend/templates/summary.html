@@ -1,0 +1,328 @@
+
+<!DOCTYPE html>
+<html lang="zh-Hant">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>訓練成果｜俯身飛鳥 AI 教練</title>
+
+    <link rel="stylesheet"
+          href="../static/css/common.css?v=palette-v1">
+
+    <link rel="stylesheet"
+          href="../static/css/summary.css?v=palette-v1">
+
+    <link rel="stylesheet" href="../static/css/w8_analysis.css?v=palette-v1">
+
+    <script src="/static/js/site_language.js?v=1" defer></script>
+</head>
+
+<body>
+
+    <main class="summary-container">
+
+        <!-- 頁首 -->
+
+        <header class="summary-header">
+
+            <h1>本次訓練成果</h1>
+
+            <p>Training Summary</p>
+
+        </header>
+
+
+        <p class="demo-notice" id="result-source">
+
+            目前為本機成果預覽；整場訓練統計及重量尚未同步至個人資料庫。
+
+        </p>
+
+
+        <!-- 訓練結束提示 -->
+
+        <section class="success-card">
+
+            <div class="success-icon">✓</div>
+
+            <h2 id="summary-title">
+                本次訓練結束！
+            </h2>
+
+            <p>每一次練習，都是一次進步。</p>
+
+        </section>
+
+
+        <!-- 訓練成果 -->
+
+        <section class="summary-grid">
+
+            <article class="summary-stat pink-stat">
+
+                <p>完成組數</p>
+
+                <h2 id="completed-sets">--</h2>
+
+            </article>
+
+            <article class="summary-stat green-stat">
+
+                <p>總動作次數</p>
+
+                <h2 id="total-reps">--</h2>
+
+            </article>
+
+            <article class="summary-stat green-stat">
+
+                <p>訓練時間</p>
+
+                <h2 id="training-time">--</h2>
+
+            </article>
+
+            <article class="summary-stat pink-stat">
+
+                <p>目標完成率</p>
+
+                <h2 id="completion-rate">--</h2>
+
+            </article>
+
+            <article class="summary-stat green-stat">
+
+                <p>正確動作</p>
+
+                <h2 id="correct-reps">--</h2>
+
+            </article>
+
+            <article class="summary-stat pink-stat">
+
+                <p>錯誤動作</p>
+
+                <h2 id="incorrect-reps">--</h2>
+
+            </article>
+
+            <article class="summary-stat pink-stat">
+
+                <p>無法判讀</p>
+
+                <h2 id="unreadable-reps">--</h2>
+
+            </article>
+
+            <article class="summary-stat green-stat">
+
+                <p>動作錯誤率</p>
+
+                <h2 id="error-rate">--</h2>
+
+            </article>
+
+            <article class="summary-stat green-stat">
+                <p>單手啞鈴重量</p>
+                <h2 id="summary-weight">--</h2>
+            </article>
+            <article class="summary-stat pink-stat">
+                <p>訓練總負重</p>
+                <h2 id="summary-volume">--</h2>
+            </article>
+
+        </section>
+
+
+        <!-- 訓練完成進度 -->
+
+        <section class="report-card">
+
+            <h2>本次訓練目標</h2>
+
+            <div class="progress-label">
+
+                <span>目標完成進度</span>
+
+                <strong id="progress-text">--</strong>
+
+            </div>
+
+            <progress id="completion-progress"
+                      max="100"
+                      value="0">
+            </progress>
+
+            <p id="completion-message"></p>
+
+        </section>
+
+
+        <!-- 動作品質分析 -->
+
+        <section class="report-card">
+
+            <h2>本次動作品質分析</h2>
+
+            <div class="quality-layout">
+
+                <div id="quality-chart"
+                     class="quality-chart">
+
+                    <div class="chart-center">
+
+                        <strong id="accuracy">--</strong>
+
+                        <span>正確率</span>
+
+                    </div>
+
+                </div>
+
+                <div class="chart-legend">
+
+                    <div class="legend-row">
+
+                        <span class="legend-dot correct"></span>
+
+                        <span>正確動作</span>
+
+                        <strong id="chart-correct">--</strong>
+
+                    </div>
+
+                    <div class="legend-row">
+
+                        <span class="legend-dot incorrect"></span>
+
+                        <span>錯誤動作</span>
+
+                        <strong id="chart-incorrect">--</strong>
+
+                    </div>
+
+                    <div class="legend-row">
+
+                        <span class="legend-dot unreadable"></span>
+
+                        <span>無法判讀</span>
+
+                        <strong id="chart-unreadable">--</strong>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <p class="report-note">
+
+                尚未串接正式動作品質分析功能。
+
+            </p>
+
+        </section>
+
+
+        <!-- 錯誤分析 -->
+
+        <section class="report-card error-report">
+
+            <h2>錯誤動作與改善建議</h2>
+
+            <div id="error-list">
+
+                <p class="report-note">
+
+                    等待動作分析模組提供錯誤類型、
+                    發生次數及改善建議。
+
+                </p>
+
+            </div>
+
+        </section>
+
+
+        <!-- W8 進階分析：僅顯示實際收到的資料 -->
+        <section class="report-card w8-report" id="w8-analysis" aria-labelledby="w8-title">
+            <h2 id="w8-title">動作分析</h2>
+            <p class="report-note" id="w8-status" role="status">尚無分析資料；等待後端提供本次訓練的關節角度及統計結果。</p>
+            <label class="w8-select-label" for="w8-joint">分析部位</label>
+            <select id="w8-joint" disabled><option>尚無資料</option></select>
+            <h3>關節角度變化趨勢</h3>
+            <div id="w8-angle" class="w8-plot">尚無關節角度資料</div>
+            <h3>動作特徵統計</h3>
+            <div class="w8-stats">
+                <article class="summary-stat green-stat"><p>平均角度 Mean</p><h2 id="w8-mean">--</h2></article>
+                <article class="summary-stat pink-stat"><p>標準差 Std</p><h2 id="w8-std">--</h2></article>
+                <article class="summary-stat pink-stat"><p>最小角度 Min</p><h2 id="w8-min">--</h2></article>
+                <article class="summary-stat green-stat"><p>最大角度 Max</p><h2 id="w8-max">--</h2></article>
+                <article class="summary-stat green-stat"><p>活動範圍 ROM</p><h2 id="w8-rom">--</h2></article>
+                <article class="summary-stat pink-stat"><p>變異係數 CV</p><h2 id="w8-cv">--</h2></article>
+            </div>
+            <h3>Angular Velocity 角速度分析</h3>
+            <div id="w8-velocity" class="w8-plot">尚無角速度資料</div>
+            <h3>Wavelet 小波時頻分析</h3>
+            <div id="w8-wavelet" class="w8-plot">尚無小波時頻資料</div>
+            <p class="report-note">缺失影格不補成 0；休息、暫停及追蹤中斷的片段不連線。統計及小波分析以後端提供的實際資料為準。</p>
+            <div class="w8-actions">
+                <button id="w8-csv" type="button" class="primary-button" disabled>下載關節數據 CSV</button>
+                <button id="w8-pdf" type="button" class="secondary-button" disabled>列印成果／另存 PDF</button>
+            </div>
+        </section>
+
+        <!-- 提示訊息 -->
+
+        <p id="summary-message"
+           class="demo-notice"
+           role="status"
+           hidden>
+        </p>
+
+
+        <!-- 功能按鈕 -->
+
+        <nav class="summary-actions">
+
+            <a href="/history"
+               data-page="history"
+               class="primary-button">
+
+                查看歷史訓練紀錄
+
+            </a>
+
+            <a href="/errors"
+               data-page="errors"
+               class="secondary-button">
+
+                查看錯誤動作紀錄
+
+            </a>
+
+            <a href="/home"
+               data-page="home"
+               class="back-button">
+
+                ← 返回首頁
+
+            </a>
+
+        </nav>
+
+    </main>
+
+    <script src="../static/js/api.js?v=palette-v1"></script>
+
+    <script src="../static/js/summary.js?v=palette-v1"></script>
+    <script src="../static/js/w8_analysis.js?v=palette-v1"></script>
+
+</body>
+
+</html>

@@ -1,0 +1,14 @@
+/* W8 component only; retain existing summary styles. */
+.w8-report h3 { color: var(--green); font-size: 18px; margin: 24px 0 12px; }
+.w8-select-label { display: block; margin-top: 16px; font-weight: bold; }
+#w8-joint { width: 100%; max-width: 360px; padding: 9px 12px; font: inherit; color: var(--text); border: 1px solid var(--border); border-radius: 10px; background: white; }
+.w8-plot { min-height: 110px; padding: 12px; border: 1px solid var(--border); border-radius: 12px; color: var(--muted); text-align: center; overflow: hidden; }
+.w8-plot svg, .w8-plot canvas { display: block; width: 100%; height: auto; }
+.w8-stats { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+.w8-stats .summary-stat { padding: 16px 8px; }
+.w8-stats .summary-stat h2 { margin: 0; font-size: clamp(18px,4vw,27px); overflow-wrap: anywhere; }
+.w8-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin-top: 18px; }
+.w8-actions button { border: none; border-radius: 14px; padding: 12px 8px; font-weight: bold; font-size: 15px; }
+.w8-actions button:disabled { cursor: not-allowed; }
+@media (max-width: 600px) { .w8-actions { grid-template-columns: 1fr; } .w8-plot { padding: 4px; } }
+@media print { .w8-actions,.summary-actions { display: none !important; } .w8-plot,.w8-stats { break-inside: avoid; } .w8-report,.w8-report * { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }

@@ -1,0 +1,193 @@
+
+<!DOCTYPE html>
+<html lang="zh-Hant">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>錯誤動作紀錄｜俯身飛鳥 AI 教練</title>
+
+    <link rel="stylesheet"
+          href="../static/css/common.css?v=palette-v1">
+
+    <link rel="stylesheet"
+          href="../static/css/errors.css?v=palette-v1">
+    <script src="/static/js/site_language.js?v=1" defer></script>
+</head>
+
+<body>
+
+    <main class="errors-container">
+
+        <!-- 頁首 -->
+
+        <header class="errors-header">
+
+            <h1>錯誤動作紀錄</h1>
+
+            <p>Error Log</p>
+
+        </header>
+
+
+        <!-- 展示模式提示 -->
+
+        <p id="demo-notice"
+           class="demo-notice"
+           hidden>
+
+            前端展示模式・以下為示範分析資料
+
+        </p>
+
+        <p id="errors-message"
+           class="demo-notice"
+           role="status"
+           hidden>
+        </p>
+
+
+        <!-- 累積錯誤統計 -->
+
+        <section class="errors-stats">
+
+            <article class="pink-card">
+
+                <p>累積錯誤動作</p>
+
+                <h2 id="total-errors">--</h2>
+
+            </article>
+
+            <article class="green-card">
+
+                <p>最近一次錯誤率</p>
+
+                <h2 id="recent-error-rate">--</h2>
+
+            </article>
+
+            <article class="pink-card">
+
+                <p>錯誤類型</p>
+
+                <h2 id="error-types">--</h2>
+
+            </article>
+
+        </section>
+
+
+        <!-- 錯誤動作分布 -->
+
+        <section class="report-card">
+
+            <h2>常見錯誤動作分布</h2>
+
+            <p class="section-description">
+
+                依發生次數排序；比例以各錯誤類型的總發生次數為分母。同一下可能包含多種錯誤。
+
+            </p>
+
+            <div id="error-chart"></div>
+
+        </section>
+
+
+        <!-- 改善建議 -->
+
+        <section class="suggestion-section">
+
+            <h2 class="section-title">
+
+                動作問題與改善建議
+
+            </h2>
+
+            <div id="suggestion-list"></div>
+
+        </section>
+
+
+        <section class="report-card">
+            <h2>錯誤率改善趨勢</h2>
+            <p class="section-description">依下方歷史紀錄的篩選範圍顯示；無法判讀或缺失的資料不補成 0%。</p>
+            <div id="error-trend"></div>
+            <p id="error-trend-note" class="section-description"></p>
+        </section>
+
+        <!-- 歷史錯誤紀錄 -->
+
+        <section class="report-card">
+
+            <h2>歷史錯誤紀錄</h2>
+
+            <div class="filter-group">
+
+                <button type="button"
+                        data-range="5"
+                        class="active"
+                        aria-pressed="true">
+
+                    最近 5 次
+
+                </button>
+
+                <button type="button"
+                        data-range="10"
+                        aria-pressed="false">
+
+                    最近 10 次
+
+                </button>
+
+                <button type="button"
+                        data-range="all"
+                        aria-pressed="false">
+
+                    全部
+
+                </button>
+
+            </div>
+
+            <div id="error-history-list"></div>
+
+        </section>
+
+
+        <!-- 下方功能按鈕 -->
+
+        <nav class="errors-actions">
+
+            <a href="/history"
+               data-page="history"
+               class="primary-button">
+
+                查看歷史訓練紀錄
+
+            </a>
+
+            <a href="/home"
+               data-page="home"
+               class="back-button">
+
+                ← 返回首頁
+
+            </a>
+
+        </nav>
+
+    </main>
+
+    <script src="../static/js/api.js?v=palette-v1"></script>
+
+    <script src="../static/js/errors.js?v=palette-v1"></script>
+
+</body>
+
+</html>

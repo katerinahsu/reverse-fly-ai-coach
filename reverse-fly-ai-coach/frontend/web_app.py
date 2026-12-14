@@ -1,25 +1,26 @@
-"""Start the web UI and wire it to the backend API."""
-
-from flask import Flask, render_template
-
-from backend.api import api
-from backend.analysis import TARGET_LIFT
-
-
-app = Flask(__name__)
-app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024
-app.register_blueprint(api)
+"""Launch the integrated UI from a checkout or standalone ZIP."""
+import os
+from pathlib import Path
+import secrets
+import sys
 
 
-@app.get("/")
-def home():
-    return render_template("index.html")
+def main():
+    project = Path(__file__).resolve().parents[1]
+    shared = project / "shared"
+    if not shared.is_dir():
+        shared = project.parent / "shared"
+    sys.path[:0] = [str(shared), str(shared / "frontend"), str(project)]
+    os.environ.setdefault("SESSION_SECRET", secrets.token_urlsafe(48))
+    import uvicorn
+    from database.init_db import init_database
+    from database.migrate_add_user_auth import migrate_user_auth
+    from integration_app import app
 
-
-@app.get("/video")
-def video_page():
-    return render_template("video.html", target_lift=TARGET_LIFT)
+    init_database()
+    migrate_user_auth()
+    uvicorn.run(app, host="127.0.0.1", port=8003)
 
 
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=8000, debug=False, threaded=False)
+    main()

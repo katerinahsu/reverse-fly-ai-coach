@@ -1,0 +1,50 @@
+/* Reverse Fly AI Coach — training palette, scoped to the live training page. */
+:root {
+    --green: #304F6D;
+    --dark-green: #243E56;
+    --pink: #E07D54;
+    --dark-pink: #934323;
+    --light-green: #E2F3FD;
+    --light-pink: #FFE1A0;
+    --white: #FFFFFF;
+    --background: #F8F7F5;
+    --text: #24384A;
+    --muted: #53636F;
+    --border: #D8D4CF;
+}
+body { background-color: #F8F7F5; color: #24384A; }
+body .header { background: #FFFFFF; color: #304F6D; border-color: #D8D4CF; }
+body .header .brand h1 { color: #304F6D; }
+body .header .brand p { color: #53636F; }
+.training-layout .camera-container { background: #243E56; }
+.training-layout .camera-overlay { background: rgba(36, 62, 86, .92); color: #FFFFFF; }
+.training-layout .camera-overlay h2, .training-layout .camera-overlay p { color: #FFFFFF; }
+.training-layout .live-label { background: #304F6D; color: #FFFFFF; }
+.training-layout .calibration-banner { background: rgba(36, 62, 86, .94); color: #FFFFFF; }
+.training-layout .calibration-banner h2 { color: #FFFFFF; }
+.training-layout .calibration-banner p { color: #FFE1A0; }
+.training-layout .control-section { background: #FFFFFF; color: #24384A; border-color: #D8D4CF; }
+.training-layout .control-section > h2 { color: #304F6D; }
+.training-layout .stats-grid .pink-card { background: #FFE1A0; color: #24384A; }
+.training-layout .stats-grid .green-card { background: #E2F3FD; color: #304F6D; }
+.training-layout .stats-grid .pink-card p, .training-layout .stats-grid .pink-card h2 { color: #24384A; }
+.training-layout .stats-grid .green-card p, .training-layout .stats-grid .green-card h2 { color: #304F6D; }
+.training-layout .stats-grid #quality { color: #304F6D; }
+.training-layout .progress-label, .training-layout .test-note { color: #53636F; }
+.training-layout progress { accent-color: #304F6D; background: #E2F3FD; color: #304F6D; }
+.training-layout progress::-webkit-progress-bar { background: #E2F3FD; }
+.training-layout progress::-webkit-progress-value { background: #304F6D; }
+.training-layout progress::-moz-progress-bar { background: #304F6D; }
+.training-layout .calibration-card { background: #E8ECE5; color: #24384A; }
+.training-layout .calibration-card h2 { color: #304F6D; }
+.training-layout .training-status { background: #FFE1A0; color: #24384A; }
+.training-layout .training-buttons .green-button, .training-layout .camera-buttons .green-button { background: #304F6D; color: #FFFFFF; border-color: #304F6D; }
+.training-layout .training-buttons .pink-button, .training-layout .camera-buttons .pink-button { background: #FFE1A0; color: #24384A; border-color: #FFE1A0; }
+.training-layout .training-buttons .outline-green-button { background: #FFFFFF; color: #304F6D; border-color: #304F6D; }
+.training-layout .training-buttons .end-button { background: #E07D54; color: #24384A; border-color: #E07D54; }
+.training-layout .training-buttons .green-button:not(:disabled):hover { background: #243E56; }
+.training-layout .training-buttons .pink-button:not(:disabled):hover { background: #F4CF83; }
+.training-layout .training-buttons .outline-green-button:not(:disabled):hover { background: #E2F3FD; }
+.training-layout .training-buttons .end-button:not(:disabled):hover { background: #F0A485; }
+.training-layout .training-buttons button:disabled, .training-layout .camera-buttons button:disabled { background: #E6E1DD; color: #53636F; border-color: #D8D4CF; opacity: .72; }
+.training-layout .training-buttons button:focus-visible, .training-layout .camera-buttons button:focus-visible { outline: 3px solid #899481; outline-offset: 2px; }

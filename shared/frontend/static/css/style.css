@@ -1,0 +1,795 @@
+
+/* =========================
+   全域主題顏色
+========================= */
+
+:root {
+    --white: #FFFFFF;
+    --pink: #E995B8;
+    --green: #008375;
+
+    --light-pink: #FCEAF2;
+    --light-green: #E4F5F0;
+
+    --background: #FFFDFD;
+    --text: #263B37;
+    --muted: #737D79;
+
+    --border: #E8E9E7;
+}
+
+
+/* =========================
+   基礎設定
+========================= */
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--background);
+    color: var(--text);
+
+    font-family:
+        -apple-system,
+        BlinkMacSystemFont,
+        "PingFang TC",
+        "Microsoft JhengHei",
+        sans-serif;
+}
+
+h1, h2, p {
+    margin: 0;
+}
+
+
+/* =========================
+   頁面標題
+========================= */
+
+.header {
+    background: var(--white);
+    border-bottom: 3px solid var(--pink);
+    padding: 24px 5%;
+}
+
+.brand h1 {
+    color: var(--green);
+    font-size: 28px;
+}
+
+.brand p {
+    color: var(--muted);
+    margin-top: 6px;
+}
+
+
+/* =========================
+   電腦版：左右雙欄
+========================= */
+
+.training-layout {
+    display: grid;
+
+    grid-template-columns:
+        minmax(0, 3fr) minmax(0, 2fr);
+
+    gap: 24px;
+
+    max-width: 1600px;
+    margin: auto;
+    padding: 24px;
+}
+
+
+/* =========================
+   即時影像
+========================= */
+
+.camera-container {
+    position: relative;
+
+    width: 100%;
+    aspect-ratio: 4 / 3;
+
+    background: #203B36;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.camera-section {
+    display: flex;
+    flex-direction: column;
+}
+
+.camera-container {
+    position: relative;
+    width: 100%;
+    min-height: 720px;
+    background: #203B36;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scaleX(-1);
+    background: #203B36;
+}
+
+.live-label {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+
+    color: white;
+    background: var(--green);
+
+    padding: 10px 16px;
+    border-radius: 12px;
+
+    font-size: 13px;
+    font-weight: bold;
+    z-index: 3;
+}
+
+/* 疊在鏡頭上的提示文字 */
+.camera-overlay {
+    position: absolute;
+    inset: 0;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    padding: 24px;
+    text-align: center;
+
+    background: rgba(32, 59, 54, 0.35);
+    color: white;
+
+    z-index: 2;
+}
+
+.camera-overlay.hidden {
+    display: none;
+}
+
+.camera-overlay h2 {
+    font-size: clamp(28px, 3vw, 48px);
+    margin-bottom: 12px;
+    color: #ffffff;
+}
+
+.camera-overlay p {
+    font-size: clamp(16px, 1.6vw, 24px);
+    color: #F4F4F4;
+    line-height: 1.6;
+}
+
+video {
+    display: block;
+    width: 100%;
+    height: 100%;
+
+    object-fit: contain;
+
+    /* 鏡像顯示 */
+    transform: scaleX(-1);
+}
+
+.live-label {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+
+    color: white;
+    background: var(--green);
+
+    padding: 10px 16px;
+    border-radius: 12px;
+
+    font-size: 13px;
+    font-weight: bold;
+}
+
+
+/* =========================
+   右側控制區
+========================= */
+
+.control-section {
+    background: var(--white);
+    border: 1px solid var(--border);
+
+    border-radius: 24px;
+    padding: 24px;
+
+    box-shadow:
+        0 4px 20px rgba(0, 0, 0, 0.04);
+}
+
+.control-section > h2 {
+    margin-bottom: 20px;
+    color: var(--green);
+}
+
+
+/* =========================
+   訓練資訊卡片
+========================= */
+
+.stats-grid {
+    display: grid;
+    grid-template-columns:
+        repeat(2, minmax(0, 1fr));
+
+    gap: 14px;
+}
+
+.stat-card {
+    padding: 20px 10px;
+    border-radius: 18px;
+    text-align: center;
+}
+
+.stat-card p {
+    font-size: 16px;
+    margin-bottom: 12px;
+}
+
+.stat-card h2 {
+    font-size: clamp(22px, 3vw, 34px);
+}
+
+.pink-card {
+    background: var(--light-pink);
+}
+
+.green-card {
+    background: var(--light-green);
+    color: var(--green);
+}
+
+
+/* =========================
+   操作按鈕
+========================= */
+
+.button-group {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+
+    margin-top: 24px;
+}
+
+button {
+    width: 100%;
+    min-height: 52px;
+    padding: 14px;
+
+    border: none;
+    border-radius: 15px;
+
+    font-size: 18px;
+    font-weight: bold;
+
+    cursor: pointer;
+}
+
+.green-button {
+    background: var(--green);
+    color: white;
+}
+
+.pink-button {
+    background: var(--pink);
+    color: var(--text);
+}
+
+button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.test-note {
+    margin-top: 20px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+
+/* =========================
+   平板及手機版
+   自動改成上下排列
+========================= */
+
+@media screen and (max-width: 900px) {
+
+    .camera-container {
+        min-height: 420px;
+    }
+
+    .training-layout {
+        grid-template-columns: 1fr;
+        gap: 16px;
+        padding: 16px;
+    }
+
+    .header {
+        padding: 18px 20px;
+    }
+
+    .brand h1 {
+        font-size: 24px;
+    }
+
+    .control-section {
+        padding: 18px;
+    }
+}
+
+
+/* =========================
+   小型手機
+========================= */
+
+@media screen and (max-width: 480px) {
+
+    .camera-container {
+        min-height: 320px;
+    }
+
+    .training-layout {
+        padding: 12px;
+    }
+
+    .brand h1 {
+        font-size: 21px;
+    }
+
+    .stats-grid {
+        gap: 10px;
+    }
+
+    .stat-card {
+        padding: 18px 8px;
+    }
+
+    .stat-card p {
+        font-size: 14px;
+    }
+
+    .feedback-card p {
+        font-size: 16px;
+    }
+
+    .button-group {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    button {
+        font-size: 16px;
+    }
+}
+
+
+/* =========================
+   MediaPipe 骨架影像
+========================= */
+
+#processed-camera {
+    position: absolute;
+    inset: 0;
+
+    width: 100%;
+    height: 100%;
+
+    object-fit: contain;
+
+    background: #243E56;
+
+    transform: scaleX(-1);
+
+    z-index: 1;
+}
+
+#processed-camera[hidden] {
+    display: none;
+}
+
+/* 保留完整人體拍攝範圍 */
+
+#camera {
+    object-fit: contain;
+}
+
+/* 攝影機提示置於影像上方 */
+
+.camera-overlay {
+    z-index: 2;
+}
+
+.live-label {
+    z-index: 3;
+}
+
+
+/* =========================
+   鏡頭內的校正提示
+========================= */
+
+.calibration-banner {
+    position: absolute;
+
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+
+    z-index: 4;
+
+    padding: 20px 12px;
+
+    border-radius: 18px;
+
+    background: rgba(36, 62, 86, 0.88);
+
+    color: white;
+    text-align: center;
+
+    pointer-events: none;
+}
+
+.calibration-banner[hidden] {
+    display: none;
+}
+
+.calibration-banner h2 {
+    font-size: clamp(24px, 3vw, 42px);
+    line-height: 1.3;
+}
+
+.calibration-banner p {
+    margin-top: 10px;
+
+    color: #FFE1A0;
+
+    font-size: clamp(16px, 2vw, 25px);
+    line-height: 1.5;
+}
+
+
+/* =========================
+   右側校正狀態
+========================= */
+
+.calibration-card {
+    margin-top: 16px;
+
+    padding: 16px;
+
+    background: var(--light-green);
+
+    border-radius: 18px;
+
+    text-align: center;
+}
+
+.calibration-card p {
+    margin-bottom: 8px;
+    font-size: 16px;
+}
+
+.calibration-card h2 {
+    color: var(--green);
+    font-size: 26px;
+}
+
+
+/* =========================
+   校正按鈕
+========================= */
+
+.calibration-button {
+    margin-top: 14px;
+
+    background: var(--pink);
+
+    color: var(--text);
+}
+
+.calibration-button:not(:disabled):hover {
+    background: #E07D54;
+}
+
+
+/* =========================
+   手機版校正提示
+========================= */
+
+@media screen and (max-width: 480px) {
+
+    .calibration-banner {
+        left: 8px;
+        right: 8px;
+        bottom: 8px;
+
+        padding: 12px;
+    }
+
+    .calibration-banner h2 {
+        font-size: 22px;
+    }
+
+    .calibration-banner p {
+        font-size: 15px;
+    }
+
+    .calibration-card h2 {
+        font-size: 22px;
+    }
+}
+
+
+/* =========================
+   訓練進度條
+========================= */
+
+.progress-section {
+    margin-top: 20px;
+}
+
+.progress-label {
+    display: flex;
+    justify-content: space-between;
+
+    margin-bottom: 10px;
+
+    color: var(--muted);
+    font-size: 15px;
+}
+
+#training-progress {
+    display: block;
+
+    appearance: none;
+    -webkit-appearance: none;
+
+    width: 100%;
+    height: 12px;
+
+    border: none;
+    border-radius: 20px;
+    overflow: hidden;
+
+    background: var(--light-green);
+}
+
+#training-progress::-webkit-progress-bar {
+    background: var(--light-green);
+    border-radius: 20px;
+}
+
+#training-progress::-webkit-progress-value {
+    background: var(--green);
+    border-radius: 20px;
+    transition: width 0.3s ease;
+}
+
+#training-progress::-moz-progress-bar {
+    background: var(--green);
+    border-radius: 20px;
+}
+
+
+/* =========================
+   訓練狀態
+========================= */
+
+.training-status {
+    margin-top: 16px;
+    padding: 12px;
+
+    background: var(--light-pink);
+    color: var(--text);
+
+    border-radius: 12px;
+    text-align: center;
+
+    font-size: 16px;
+    font-weight: bold;
+}
+
+
+/* =========================
+   正式訓練按鈕
+========================= */
+
+.training-buttons {
+    display: grid;
+
+    grid-template-columns:
+        repeat(2, minmax(0, 1fr));
+
+    gap: 12px;
+
+    margin-top: 16px;
+}
+
+.full-button {
+    grid-column: 1 / -1;
+}
+
+.outline-green-button {
+    background: var(--white);
+    border: 2px solid var(--green);
+    color: var(--green);
+}
+
+.end-button {
+    background: var(--light-pink);
+    border: 1px solid var(--pink);
+    color: #934323;
+}
+
+
+/* =========================
+   攝影機控制按鈕
+========================= */
+
+.camera-buttons {
+    display: grid;
+
+    grid-template-columns:
+        repeat(2, minmax(0, 1fr));
+
+    gap: 12px;
+
+    margin-top: 22px;
+    padding-top: 18px;
+
+    border-top: 1px solid var(--border);
+}
+
+.camera-buttons button {
+    font-size: 15px;
+    min-height: 46px;
+}
+
+.training-buttons button:not(:disabled):hover,
+.camera-buttons button:not(:disabled):hover {
+    filter: brightness(0.95);
+}
+
+
+/* =========================
+   手機響應式排版
+========================= */
+
+@media screen and (max-width: 480px) {
+
+    .training-buttons {
+        gap: 8px;
+    }
+
+    .camera-buttons {
+        gap: 8px;
+    }
+
+    .training-buttons button {
+        min-height: 48px;
+        font-size: 16px;
+    }
+
+    .camera-buttons button {
+        font-size: 14px;
+    }
+
+    .training-status {
+        font-size: 14px;
+    }
+}
+
+
+/* =========================
+   放大電腦版攝影機畫面
+========================= */
+
+@media screen and (min-width: 901px) {
+
+    .training-layout {
+        grid-template-columns:
+            minmax(0, 7fr) minmax(330px, 3fr);
+
+        max-width: none;
+        align-items: start;
+        gap: 18px;
+        padding: 16px;
+    }
+
+    .camera-section {
+        position: sticky;
+        top: 12px;
+        min-width: 0;
+        align-self: start;
+    }
+
+    .camera-container {
+        aspect-ratio: auto;
+        height: calc(100vh - 32px);
+        height: calc(100dvh - 32px);
+        min-height: 0;
+    }
+
+    .control-section {
+        padding: 16px;
+        min-width: 0;
+    }
+
+    .stats-grid {
+        gap: 10px;
+    }
+
+    .stat-card {
+        padding: 14px 6px;
+    }
+
+    .stat-card h2 {
+        font-size: clamp(20px, 2.1vw, 32px);
+    }
+
+    .stat-card p {
+        font-size: 14px;
+    }
+
+    .calibration-card {
+        padding: 12px;
+    }
+}
+
+
+/* =========================
+   手機版維持上下排列
+========================= */
+
+@media screen and (max-width: 900px) {
+
+    .training-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .camera-section {
+        position: static;
+        min-width: 0;
+    }
+
+    .camera-container {
+        height: auto;
+        min-height: 0;
+        aspect-ratio: 4 / 3;
+    }
+}
+
+
+/* =========================
+   保留完整攝影機影像
+========================= */
+
+#camera,
+#processed-camera {
+    position: absolute;
+    inset: 0;
+
+    width: 100%;
+    height: 100%;
+
+    object-fit: contain;
+}

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>影片動作分析｜俯身飛鳥 AI 教練</title>
+    <link rel="stylesheet" href="/static/css/common.css?v=palette-v1">
+    <link rel="stylesheet" href="/static/css/video.css?v=palette-v1">
+    <script src="/static/js/site_language.js?v=1" defer></script>
+</head>
+<body>
+<main class="video-container">
+    <header class="video-header"><h1>影片動作分析</h1><p>Video Motion Analysis</p></header>
+    <p class="video-notice" role="status">開始分析後，影片會送到本機伺服器，處理完即刪除。不寫入歷史紀錄。</p>
+    <section class="video-card" aria-labelledby="video-select-title">
+        <h2 id="video-select-title">選擇訓練影片</h2>
+        <div id="video-drop" class="video-drop">
+            <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <strong>選擇或拖曳影片至此</strong>
+            <p>MP4、MOV、AVI、WebM；100 MB 以內、建議一組動作且不超過 2 分鐘。</p>
+            <button id="video-choose" class="video-primary" type="button">選擇影片</button>
+            <input id="video-file" type="file" accept=".mp4,.mov,.avi,.webm" hidden>
+        </div>
+        <p id="video-status" class="video-status" role="status" aria-live="polite">尚未選擇影片。</p>
+        <div id="video-selected" hidden>
+            <p id="video-name" class="video-file-name"></p>
+            <button id="video-remove" class="video-secondary" type="button">移除影片</button>
+        </div>
+        <video id="video-preview" controls playsinline preload="metadata" hidden></video>
+        <p class="video-note">請固定攝影機，讓肩膀、手肘、手腕與髖部入鏡，影片首尾保留手臂放下的畫面。</p>
+    </section>
+    <section class="video-card" aria-labelledby="video-info-title">
+        <h2 id="video-info-title">訓練資訊（選填）</h2>
+        <div class="video-fields">
+            <label>單手啞鈴重量（kg）<input id="video-weight" type="number" min="0" max="100" step="0.1" placeholder="未填代表未知，0 代表徒手"></label>
+            <label>目標組數<input id="video-sets" type="number" min="1" max="10" step="1" placeholder="例如 1"></label>
+            <label>每組目標次數<input id="video-reps" type="number" min="1" max="50" step="1" placeholder="例如 12"></label>
+        </div>
+        <p class="video-note">目標組數不是實際完成組數，影片多組分析仍待後端支援。</p>
+    </section>
+    <section class="video-card">
+        <h2>影片分析</h2>
+        <p class="video-note">本次採用暫定標準，左右手肘頂點角度皆為 150–170°，雙側幅度皆至少 70°。無法評估的次數不列入合格率。</p>
+        <button class="video-primary video-full" id="analyze-video" type="button" disabled>開始分析影片</button>
+        <p id="progress" role="status"></p>
+    </section>
+    <section id="video-results" class="video-card" aria-labelledby="results-title" hidden>
+            <div class="video-summary">
+                <div>
+                    <h2 id="results-title" tabindex="-1">整組合格率</h2>
+                    <p id="score-detail"></p>
+                </div>
+                <strong id="pass-rate"></strong>
+            </div>
+            <p id="empty-results" hidden></p>
+            <div id="rep-table-container" class="video-table-wrapper">
+                <table>
+                    <caption>逐下動作判定</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">次數／時間</th>
+                            <th scope="col">左手肘</th>
+                            <th scope="col">右手肘</th>
+                            <th scope="col">左幅度</th>
+                            <th scope="col">右幅度</th>
+                            <th scope="col">判定</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rep-results"></tbody>
+                </table>
+            </div>
+        </section>
+    <a class="video-back" href="/home">← 返回首頁</a>
+</main>
+<script src="/static/js/video.js?v=palette-v1"></script>
+</body>
+</html>

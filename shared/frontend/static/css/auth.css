@@ -1,0 +1,423 @@
+
+/* 整體背景 */
+
+.auth-page {
+    min-height: 100vh;
+    min-height: 100dvh;
+
+    display: flex;
+    flex-direction: column;
+
+    align-items: center;
+    justify-content: center;
+
+    padding: 32px 18px;
+
+    background: linear-gradient(
+        145deg,
+        #FFE1A0,
+        #F8F7F5 50%,
+        #E2F3FD
+    );
+}
+
+
+/* 網站標題 */
+
+.auth-brand {
+    text-align: center;
+    margin-bottom: 28px;
+}
+
+.brand-logo {
+    display: flex;
+
+    align-items: center;
+    justify-content: center;
+
+    width: 72px;
+    height: 72px;
+
+    margin: 0 auto 16px;
+
+    background: var(--green);
+    color: white;
+
+    border-radius: 22px;
+}
+
+.brand-logo svg {
+    width: 40px;
+    height: 40px;
+}
+
+.auth-brand h1 {
+    font-size: clamp(25px, 5vw, 34px);
+    color: var(--green);
+}
+
+.auth-brand p {
+    color: var(--muted);
+    font-size: 16px;
+}
+
+
+/* 白色登入及註冊方框 */
+
+.auth-card {
+    width: 100%;
+    max-width: 480px;
+
+    padding: 32px;
+
+    background: var(--white);
+    border: 1px solid #FFE1A0;
+    border-radius: 26px;
+
+    box-shadow: var(--shadow);
+}
+
+
+/* 上方切換按鈕 */
+
+.auth-tabs {
+    display: flex;
+    gap: 10px;
+
+    margin-bottom: 24px;
+}
+
+.auth-tab {
+    padding: 10px 22px;
+
+    border-radius: 30px;
+
+    color: #53636F;
+    font-weight: bold;
+
+    text-align: center;
+}
+
+.auth-tab.active {
+    background: #E6E1DD;
+    color: #24384A;
+}
+
+
+/* 標題及說明 */
+
+.auth-card h2 {
+    color: var(--green);
+    font-size: 28px;
+    margin-bottom: 8px;
+}
+
+.auth-description {
+    color: var(--muted);
+    margin-bottom: 24px;
+}
+
+
+/* 表單 */
+
+.form-group {
+    margin-bottom: 20px;
+}
+
+.form-group label {
+    display: block;
+
+    margin-bottom: 8px;
+
+    font-weight: 600;
+    font-size: 16px;
+}
+
+.form-group input {
+    width: 100%;
+
+    padding: 15px 16px;
+
+    border: 1px solid var(--border);
+    border-radius: 12px;
+
+    background: #FFFFFF;
+    color: var(--text);
+
+    font-size: 16px;
+}
+
+.form-group input:focus {
+    outline: none;
+
+    border-color: var(--green);
+
+    box-shadow:
+        0 0 0 3px rgba(48, 79, 109, 0.1);
+}
+
+
+/* 密碼顯示及隱藏 */
+
+.password-wrapper {
+    position: relative;
+}
+
+.password-wrapper input {
+    padding-right: 65px;
+}
+
+.toggle-password {
+    position: absolute;
+
+    right: 12px;
+    top: 50%;
+
+    transform: translateY(-50%);
+
+    border: none;
+    background: transparent;
+
+    color: var(--green);
+    font-size: 14px;
+}
+
+
+/* 登入錯誤提示 */
+
+.form-message {
+    margin-bottom: 16px;
+    padding: 12px;
+
+    background: var(--light-pink);
+    color: var(--dark-pink);
+
+    border-radius: 10px;
+    font-size: 14px;
+}
+
+.form-message.success {
+    background: var(--light-green);
+    color: var(--green);
+}
+
+
+/* 下方註冊或登入連結 */
+
+.auth-footer {
+    margin-top: 22px;
+    text-align: center;
+    color: var(--muted);
+}
+
+.auth-footer a {
+    margin-left: 8px;
+
+    color: var(--dark-pink);
+    font-weight: bold;
+}
+
+.auth-card .demo-notice {
+    margin-bottom: 18px;
+}
+
+.page-footer {
+    margin-top: 22px;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+
+/* 手機版 */
+
+@media (max-width: 480px) {
+    .auth-page {
+        justify-content: flex-start;
+        padding-top: 30px;
+    }
+
+    .auth-card {
+        padding: 24px 20px;
+    }
+
+    .auth-card h2 {
+        font-size: 25px;
+    }
+
+    .auth-tabs {
+        gap: 6px;
+    }
+
+    .auth-tab {
+        flex: 1;
+        padding: 10px;
+    }
+}
+
+
+/* ==============================
+   註冊成功浮動通知
+   ============================== */
+
+.success-toast {
+    position: fixed;
+    top: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+
+    width: calc(100% - 32px);
+    max-width: 520px;
+    box-sizing: border-box;
+
+    display: flex;
+    align-items: center;
+    gap: 18px;
+
+    padding: 24px 28px;
+
+    background: #304F6D;
+    color: #ffffff;
+
+    border-radius: 20px;
+
+    box-shadow: 0 12px 35px
+        rgba(48, 79, 109, 0.28);
+
+    z-index: 99999;
+
+    animation: toastSlideDown 0.4s ease-out;
+}
+
+.toast-icon {
+    width: 50px;
+    height: 50px;
+
+    flex-shrink: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: rgba(255, 255, 255, 0.2);
+
+    border-radius: 50%;
+
+    font-size: 30px;
+    font-weight: bold;
+    color: #ffffff;
+}
+
+.success-toast h3 {
+    margin: 0 0 6px;
+    color: #ffffff;
+    font-size: 24px;
+    font-weight: 700;
+}
+
+.success-toast p {
+    margin: 0;
+    color: #ffffff;
+    font-size: 15px;
+}
+
+/* 從上方滑入的動畫 */
+
+@keyframes toastSlideDown {
+
+    from {
+        opacity: 0;
+        transform: translate(-50%, -120%);
+    }
+
+    to {
+        opacity: 1;
+        transform: translate(-50%, 0);
+    }
+}
+
+/* 手機版 */
+
+@media (max-width: 600px) {
+
+    .success-toast {
+        top: 16px;
+        padding: 18px;
+        gap: 12px;
+    }
+
+    .success-toast h3 {
+        font-size: 19px;
+    }
+
+    .success-toast p {
+        font-size: 14px;
+    }
+
+    .toast-icon {
+        width: 42px;
+        height: 42px;
+        font-size: 24px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .success-toast {
+        animation: none;
+    }
+}
+
+
+/* ==============================
+   註冊表單即時驗證
+   ============================== */
+
+/* 輸入錯誤時的紅色邊框 */
+
+#register-form input.field-invalid,
+#register-form input.field-invalid:focus {
+
+    border: 2px solid #E07D54 !important;
+
+    background-color: #FFE1A0 !important;
+
+    box-shadow: 0 0 0 3px
+        rgba(224, 125, 84, 0.10) !important;
+
+    outline: none;
+}
+
+/* 欄位下方的錯誤文字 */
+
+#register-form .field-error {
+
+    display: block;
+
+    margin-top: 8px;
+    margin-bottom: 4px;
+
+    color: #934323;
+
+    font-size: 14px;
+
+    font-weight: 500;
+
+    line-height: 1.5;
+}
+
+/* 沒有錯誤時隱藏提示 */
+
+#register-form .field-error[hidden] {
+
+    display: none !important;
+}
+
+/* 輸入框顏色變化動畫 */
+
+#register-form input {
+
+    transition:
+        border-color 0.2s ease,
+        background-color 0.2s ease,
+        box-shadow 0.2s ease;
+}

@@ -90,7 +90,7 @@ def main():
     parser.add_argument("video", type=Path, help="一組動作的影片路徑")
     parser.add_argument(
         "--model", type=Path,
-        default=Path(__file__).resolve().with_name("pose_landmarker_lite.task"),
+        default=Path(__file__).resolve().parent / "opencv_mediapipe/assets/models/pose_landmarker_lite.task",
         help="MediaPipe Pose Landmarker 的 .task 檔案",
     )
     parser.add_argument(

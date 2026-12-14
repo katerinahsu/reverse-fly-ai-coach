@@ -1,35 +1,33 @@
-# 反向飛鳥 AI 教練｜錄影分析
+# 反向飛鳥 AI 教練 ｜ reverse-fly-ai-coach 2
 
-用 OpenCV 讀取一組反向飛鳥的錄影，再用 MediaPipe Pose Landmarker 擷取骨架。終端機會顯示每一下的完成時間、左右開合幅度、左右頂點手肘角度、未達標原因，以及整組合格率。
-
-## 安裝與執行
-
-建議使用 Python 3.12。在解壓後的專案目錄執行。Windows 可用 `.venv\Scripts\python.exe` 取代 `.venv/bin/python`。
+使用 Python 3.12，進入選定的版本目錄後執行下列指令。Windows 請將 `.venv/bin/python` 換成 `.venv\Scripts\python.exe`。
 
 ```bash
-python3 -m venv .venv
+python -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
-curl -fL https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task -o pose_landmarker_lite.task
-.venv/bin/python analyze_video.py "我的反向飛鳥.mp4"
+.venv/bin/python -m frontend.web_app
 ```
 
-也可以從 [MediaPipe 官方文件](https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker) 取得模型。模型放在其他位置時使用 `--model "/path/to/model.task"`。用 `--target-lift 65` 可將幅度門檻調成 65°。
+開啟 [本機登入頁](http://127.0.0.1:8003/login)，第一次使用請建立帳號。一次啟動一版，按 Ctrl+C 關閉。首次啟動會建立 SQLite 資料庫。請勿提交本機資料庫。正式環境應另設 SESSION_SECRET，預設重啟後需重新登入。
 
-請拍攝單人、固定機位、單組的俯身雙手反向飛鳥。鏡頭先放在正面偏斜的位置，讓左右肩、肘、手腕全程入鏡。錄影開頭和結尾留一小段雙臂放下的畫面，讓程式看到完整的起訖。
+## 功能與限制
 
-## 判定方式
+- 即時訓練沿用 integration 的攝影機校正、倒數、重量設定、組間休息和成果頁。即時預設沿用前端計數，與錄影評分規則仍有差異。
+- 首頁選「上傳影片」，拖曳單組 MP4、MOV、AVI 或 WebM，按「開始分析影片」。限制 100 MB、120 秒。點次數可跳回可預覽影片的動作頂點。
+- 選填重量以單手計算。當次總負重按雙手重量乘以完成次數計算。錄影暫存檔處理完即刪除，結果不寫入歷史紀錄。完整重量歷史和 Wavelet 資料仍待串接。
+- 新版頁面在 `shared/frontend`，帳號及歷史 API 在 `shared/backend`，資料庫在 `shared/database`。各版本的 `backend` 與 `opencv_mediapipe` 負責錄影分析。GitHub 完整專案使用同層的 shared，各獨立 ZIP 內含一份 shared。
 
-- **逐下計數**。看到起始位置後，任一側抬到 25°，雙臂再回到 15° 或以下，就記為一次嘗試。幅度不足的嘗試依然計次，影片截斷的半下不計次。
-- **幅度**。用 MediaPipe 的 3D 估計計算上臂沿肩線向外延伸的比例，再換算成 0–90°。上臂完全沿肩線向外時為 90°。左右各自的峰值預設都要達到 70°，這是專題的暫定門檻。
-- **手肘**。在左右各自幅度最大的影格，沿用原專案的 150–170° 手肘判定。雙側幅度和雙側手肘都達標，該下才合格。
-- **資料不足**。頂點手腕不可見，或動作中可用肩肘訊號中斷超過 250 毫秒，會顯示「無法評估」。合格率是合格下數除以可評估下數，分母為零時顯示「無可評估次數」。完全遮擋的動作可能無法計次。
+原始命令列入口仍可執行 `python analyze_video.py demo.mp4`，預設使用隨附模型。
 
-這個流程假設影片是在做俯身雙手反向飛鳥。單鏡頭估計會受拍攝方向、遮擋和晃動影響，建議用你們實際錄製並人工標註的影片校準門檻。
+## 評分規則
 
-## 測試
+程式依上臂抬起再放下的過程計次，並在雙臂共同頂點判定下列項目。
 
-```bash
-.venv/bin/python -m unittest discover -s tests
-```
+| 項目 | 暫定合格門檻 |
+| --- | --- |
+| 左右手肘角度 | 每側 150–170° |
+| 左右上臂開合幅度 | 每側至少 70° |
 
-測試包含原本的角度與計次流程，以及完整動作、幅度不足、手肘不合格、遮擋和影片首尾截斷等情況。
+兩項都達標才記為合格。完成但幅度不足的嘗試仍會計次。骨架追蹤中斷或頂點手腕無法判讀時，該下標為「無法評估」。**整組合格率 = 合格下數 ÷ 可評估下數 × 100%**。若可評估下數為零，頁面會顯示「無可評估次數」。
+
+評分門檻集中在 [backend/analysis.py](backend/analysis.py)。正式使用前，可用團隊錄製並人工標註的影片校準門檻與拍攝角度。

@@ -1,0 +1,270 @@
+
+<!DOCTYPE html>
+<html lang="zh-Hant">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>歷史紀錄｜俯身飛鳥 AI 教練</title>
+
+    <link rel="stylesheet"
+          href="../static/css/common.css?v=palette-v1">
+
+    <link rel="stylesheet"
+          href="../static/css/history.css?v=palette-v1">
+    <script src="/static/js/site_language.js?v=1" defer></script>
+</head>
+
+<body>
+
+    <main class="history-container">
+
+        <header class="history-header">
+            <h1>歷史訓練紀錄</h1>
+            <p>Training History</p>
+        </header>
+
+        <p id="demo-notice" class="demo-notice" hidden>
+            前端展示模式・以下為示範訓練紀錄
+        </p>
+
+        <p id="history-message"
+           class="demo-notice"
+           role="status"
+           hidden>
+        </p>
+
+
+        <!-- 連續訓練天數 -->
+
+        <section class="streak-card">
+
+            <div class="streak-header">
+
+                <div>
+                    <p>目前連續訓練天數</p>
+
+                    <h2>
+                        🔥 <span id="current-streak">--</span>
+                        <small>天</small>
+                    </h2>
+                </div>
+
+                <div class="longest-streak">
+                    <p>最長連續紀錄</p>
+
+                    <h3>
+                        <span id="longest-streak">--</span> 天
+                    </h3>
+                </div>
+
+            </div>
+
+            <div id="weekly-record"
+                 class="weekly-grid">
+            </div>
+
+            <p id="weekly-message" class="weekly-message">
+                請依自己的身體狀況安排休息。
+            </p>
+
+        </section>
+
+
+        <!-- 累積訓練統計 -->
+
+        <section class="history-stats">
+
+            <article class="pink-card">
+                <p>累積訓練天數</p>
+                <h2 id="total-days">--</h2>
+            </article>
+
+            <article class="green-card">
+                <p>累積動作</p>
+                <h2 id="total-reps">--</h2>
+            </article>
+
+            <article class="pink-card">
+                <p>最近一次錯誤率</p>
+                <h2 id="recent-error">--</h2>
+            </article>
+
+        </section>
+
+
+        <section class="history-card">
+            <h2>累積訓練與個人最佳成績</h2>
+            <div class="history-stats progress-stats">
+                <article class="pink-card"><p>累積有效訓練次數</p><h2 id="completed-sessions">--</h2></article>
+                <article class="green-card"><p>已知累積總負重</p><h2 id="total-volume">--</h2></article>
+                <article class="pink-card"><p>累積動作正確率</p><h2 id="overall-accuracy">--</h2></article>
+            </div>
+            <div class="personal-best-grid">
+                <div><p>最高單手啞鈴重量</p><strong id="best-weight">--</strong></div>
+                <div><p>單次最高訓練總負重</p><strong id="best-volume">--</strong></div>
+                <div><p>單次最多動作次數</p><strong id="best-reps">--</strong></div>
+                <div><p>單次最高動作正確率</p><strong id="best-accuracy">--</strong></div>
+            </div>
+            <p id="progress-data-note" class="chart-note">尚未取得歷史資料。</p>
+        </section>
+
+        <!-- 訓練打卡月曆 -->
+
+        <section class="history-card">
+
+            <h2>訓練打卡月曆</h2>
+
+            <div class="calendar-navigation">
+
+                <button id="previous-month"
+                        type="button"
+                        aria-label="上個月">
+                    ‹
+                </button>
+
+                <h3 id="calendar-month"></h3>
+
+                <button id="next-month"
+                        type="button"
+                        aria-label="下個月">
+                    ›
+                </button>
+
+            </div>
+
+            <div class="calendar-grid">
+
+                <span>一</span>
+                <span>二</span>
+                <span>三</span>
+                <span>四</span>
+                <span>五</span>
+                <span>六</span>
+                <span>日</span>
+
+            </div>
+
+            <div id="calendar-days"
+                 class="calendar-grid">
+            </div>
+
+            <div class="calendar-legend">
+
+                <span>
+                    <i class="legend-dot trained"></i>
+                    已訓練
+                </span>
+
+                <span>
+                    <i class="legend-dot untrained"></i>
+                    無訓練紀錄
+                </span>
+
+            </div>
+
+            <div id="selected-date-record"
+                 class="selected-date-record"
+                 aria-live="polite">
+            </div>
+
+        </section>
+
+
+        <!-- 訓練進步趨勢 -->
+
+        <section class="history-card">
+
+            <h2>訓練進步趨勢</h2>
+
+            <div class="filter-group">
+
+                <button type="button"
+                        data-metric="error"
+                        class="active"
+                        aria-pressed="true">
+                    錯誤率
+                </button>
+
+                <button type="button"
+                        data-metric="reps"
+                        aria-pressed="false">
+                    動作次數
+                </button>
+
+                <button type="button"
+                        data-metric="time"
+                        aria-pressed="false">
+                    訓練時間
+                </button>
+                <button type="button" data-metric="weight" aria-pressed="false">單手重量</button>
+                <button type="button" data-metric="volume" aria-pressed="false">總負重</button>
+                <button type="button" data-metric="accuracy" aria-pressed="false">正確率</button>
+
+            </div>
+
+            <div class="filter-group">
+
+                <button type="button"
+                        data-range="5"
+                        class="active"
+                        aria-pressed="true">
+                    最近 5 次
+                </button>
+
+                <button type="button"
+                        data-range="10"
+                        aria-pressed="false">
+                    最近 10 次
+                </button>
+
+                <button type="button"
+                        data-range="all"
+                        aria-pressed="false">
+                    全部
+                </button>
+
+            </div>
+
+            <div class="chart-container">
+
+                <svg id="trend-chart"
+                     role="img"
+                     aria-label="訓練進步趨勢圖">
+                </svg>
+
+            </div>
+
+            <p id="chart-note" class="chart-note"></p>
+
+        </section>
+
+
+        <!-- 歷史訓練清單 -->
+
+        <section class="history-list-section">
+
+            <h2>歷史訓練清單</h2>
+
+            <div id="history-list"></div>
+
+        </section>
+
+
+        <a href="/home"
+           data-page="home"
+           class="back-button">
+            ← 返回首頁
+        </a>
+
+    </main>
+
+    <script src="../static/js/api.js?v=palette-v1"></script>
+    <script src="../static/js/history.js?v=palette-v1"></script>
+
+</body>
+
+</html>

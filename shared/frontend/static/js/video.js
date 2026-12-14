@@ -1,0 +1,155 @@
+(() => {
+    'use strict';
+    const $ = id => document.getElementById(id);
+    const input = $('video-file'), preview = $('video-preview'), drop = $('video-drop');
+    const selected = $('video-selected'), status = $('video-status');
+    const maxBytes = 100 * 1024 * 1024, maxSeconds = 120;
+    let objectURL = null, activeFile = null;
+    function message(text, error = false) {
+        status.textContent = text;
+        status.dataset.error = String(error);
+    }
+    function clear() {
+        activeFile = null;
+        results.hidden = true;
+        submit.disabled = true;
+        $('progress').textContent = '';
+        preview.pause();
+        preview.removeAttribute('src');
+        preview.load();
+        if (objectURL) URL.revokeObjectURL(objectURL);
+        objectURL = null;
+        input.value = '';
+        selected.hidden = true;
+        preview.hidden = true;
+        $('video-name').textContent = '';
+    }
+    function selectFile(file) {
+        clear();
+        if (!file) { message('尚未選擇影片。'); return; }
+        if (!/\.(mp4|mov|avi|webm)$/i.test(file.name)) { message('請選擇 MP4、MOV、AVI 或 WebM 影片。', true); return; }
+        if (file.size === 0 || file.size > maxBytes) { message('影片不可為空檔，單檔上限 100 MB。', true); return; }
+        activeFile = file;
+        submit.disabled = false;
+        objectURL = URL.createObjectURL(file);
+        $('video-name').textContent = `${file.name}（${(file.size / 1024 / 1024).toFixed(2)} MB）`;
+        selected.hidden = false;
+        preview.hidden = false;
+        message('正在讀取本機影片資訊…');
+        preview.src = objectURL;
+    }
+    preview.addEventListener('loadedmetadata', () => {
+        if (!activeFile || preview.getAttribute('src') !== objectURL) return;
+        if (Number.isFinite(preview.duration) && preview.duration > maxSeconds) {
+            clear(); message('影片超過 2 分鐘，請剪輯後重新選擇。', true); return;
+        }
+        if (!Number.isFinite(preview.duration)) { message('無法確認影片長度；目前只能預覽，尚未分析。', true); return; }
+        message(`已選擇影片，長度 ${preview.duration.toFixed(1)} 秒；尚未上傳或分析。`);
+    });
+    preview.addEventListener('error', () => {
+        if (!activeFile || preview.getAttribute('src') !== objectURL || !preview.error) return;
+        preview.hidden = true;
+        message('已選擇影片，但瀏覽器無法預覽此編碼；可改用 H.264 MP4。尚未上傳或分析。', true);
+    });
+    $('video-choose').addEventListener('click', () => input.click());
+    input.addEventListener('change', () => { if (input.files.length) selectFile(input.files[0]); });
+    $('video-remove').addEventListener('click', () => { clear(); message('尚未選擇影片。'); });
+    for (const event of ['dragenter','dragover']) drop.addEventListener(event, e => { e.preventDefault(); drop.classList.add('dragging'); });
+    drop.addEventListener('dragleave', e => { if (!drop.contains(e.relatedTarget)) drop.classList.remove('dragging'); });
+    drop.addEventListener('drop', e => {
+        e.preventDefault(); drop.classList.remove('dragging');
+        const files = e.dataTransfer.files;
+        if (files.length !== 1) { message('每次請選擇一個影片檔。', true); return; }
+        selectFile(files[0]);
+    });
+    // Prevent an accidental file drop outside the target from navigating away.
+    window.addEventListener('dragover', e => { if (Array.from(e.dataTransfer?.types || []).includes('Files')) e.preventDefault(); });
+    window.addEventListener('drop', e => { if (e.dataTransfer?.files.length) e.preventDefault(); });
+    window.addEventListener('pagehide', () => { if (objectURL) clear(); });
+    const submit = $('analyze-video'), results = $('video-results');
+    const rows = $('rep-results'), tableContainer = $('rep-table-container');
+    const emptyResults = $('empty-results'), progress = $('progress');
+    const statusLabels = { correct: "合格", incorrect: "未達標", unreadable: "無法評估" };
+    function addMeasureCell(row, value, passed) {
+        const cell = row.insertCell();
+        cell.textContent = value === null ? "—" : `${value.toFixed(1)}°`;
+        const label = document.createElement("small");
+        label.textContent = passed === null ? "無法評估" : passed ? "達標" : "未達標";
+        if (passed === false) label.className = "video-incorrect";
+        cell.append(label);
+    }
+
+    function renderResults(result) {
+        document.querySelector("#pass-rate").textContent =
+            result.pass_rate === null ? "無可評估次數" : `${result.pass_rate.toFixed(1)}%`;
+        document.querySelector("#score-detail").textContent =
+            `完成 ${result.total_reps} 下 · 合格 ${result.passed_reps} / 可評估 ${result.scored_reps} 下` +
+            ` · 無法評估 ${result.unreadable_reps} 下`;
+        rows.replaceChildren();
+
+        for (const rep of result.reps) {
+            const row = rows.insertRow();
+            const time = row.insertCell();
+            const jump = document.createElement("button");
+            jump.className = "video-jump";
+            jump.type = "button";
+            jump.textContent = `第 ${rep.rep} 下 · ${rep.peak.toFixed(2)} 秒`;
+            jump.disabled = preview.readyState === 0;
+            jump.addEventListener("click", () => {
+                preview.currentTime = rep.peak;
+                preview.pause();
+                preview.scrollIntoView({ block: "nearest" });
+            });
+            time.append(jump);
+            addMeasureCell(row, rep.left.elbow, rep.left.elbow_passed);
+            addMeasureCell(row, rep.right.elbow, rep.right.elbow_passed);
+            addMeasureCell(row, rep.left.lift, rep.left.lift_passed);
+            addMeasureCell(row, rep.right.lift, rep.right.lift_passed);
+            const verdict = row.insertCell();
+            verdict.textContent = statusLabels[rep.status];
+            verdict.className = `video-${rep.status}`;
+            if (rep.tracking_lost) {
+                const reason = document.createElement("small");
+                reason.textContent = "骨架追蹤中斷";
+                verdict.append(reason);
+            }
+        }
+
+        const hasReps = result.reps.length > 0;
+        tableContainer.hidden = !hasReps;
+        emptyResults.hidden = hasReps;
+        emptyResults.textContent = result.readable_frames
+            ? "沒有辨識到完整的一下。請保留手臂放下、抬起及放回的畫面。"
+            : "影片中沒有可用的雙臂骨架，請確認雙肩和手肘都在畫面內。";
+        results.hidden = false;
+        document.querySelector("#results-title").focus();
+    }
+
+    submit.addEventListener('click', async () => {
+        if (!activeFile || submit.disabled) return;
+        for (const field of document.querySelectorAll('.video-fields input')) {
+            if (!field.reportValidity()) return;
+        }
+        const file = activeFile;
+        const body = new FormData();
+        body.append('video', file);
+        submit.disabled = true;
+        results.hidden = true;
+        message('影片已選擇');
+        progress.textContent = '正在逐幀分析，請稍候…';
+        try {
+            const response = await fetch('/api/analyze-video', {method:'POST', body});
+            const data = await response.json();
+            if (activeFile !== file) return;
+            if (!response.ok) throw new Error(data.error || data.detail || '分析失敗');
+            renderResults(data);
+            const weight = $('video-weight').value;
+            progress.textContent = '分析完成，點選次數可回看動作頂點。' +
+                (weight === '' ? '' : ' 雙手總負重 ' + (Number(weight)*2*data.total_reps).toFixed(1) + ' kg');
+        } catch (error) {
+            if (activeFile === file) progress.textContent = '分析失敗，' + error.message;
+        } finally {
+            if (activeFile === file) submit.disabled = false;
+        }
+    });
+})();
