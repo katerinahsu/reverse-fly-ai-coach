@@ -1,0 +1,17 @@
+exercise,metric,unit,min,max,ideal_min,ideal_max,weight_pct,description,review_margin,lower_margin
+bent_over_reverse_fly,elbow,deg,135,170,150,170,20,肩肘腕內夾角,5,15
+bent_over_reverse_fly,upper_arm,deg,80,110,90,110,25,軀幹橫斷面外展角,10,
+bent_over_reverse_fly,symmetry,deg,0,15,0,8,10,左右幅度差,5,
+bent_over_reverse_fly,torso,deg,0,10,0,5,15,軀幹軸線偏移,5,
+bent_over_reverse_fly,velocity,deg/s,,,,,5,逐下角速度一致性,,
+bent_over_reverse_fly,hinge,deg,0,10,0,5,10,髖角變動,5,
+bent_over_reverse_fly,pause,s,0.5,120,1,2,5,頂點停頓,0.4,
+bent_over_reverse_fly,lowering,s,2,120,3,5,5,下放,1,
+bent_over_reverse_fly,wavelet,ratio,,,,,5,雙側小波頻譜相似度,,
+bent_over_reverse_fly,visibility,ratio,0.5,,,,0,關節最低可見度,,
+bent_over_reverse_fly,gap,s,,0.25,,,0,最大追蹤間隔,,
+bent_over_reverse_fly,attempt,deg,20,,,,0,開始計次的最小上升幅度,,
+bent_over_reverse_fly,torso_visibility,ratio,0.7,,,,0,肩髖最低可見度,,
+bent_over_reverse_fly,calibration,s,0.3,2,,,0,錄影最低與標準校正時間,,
+bent_over_reverse_fly,rest_lift,deg,,25,,,0,校正雙臂最高抬角,,
+bent_over_reverse_fly,hold,s,0.2,,,,0,連續偏移時間,,

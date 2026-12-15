@@ -9,7 +9,9 @@ from analysis.action_checker import check_elbow_angle
 
 
 test_cases = [
-    (140, "incorrect"),
+    (134, "incorrect"),
+    (135, "correct"),
+    (140, "correct"),
     (160, "correct"),
     (178, "incorrect"),
     (None, "unreadable"),

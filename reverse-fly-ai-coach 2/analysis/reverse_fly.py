@@ -5,6 +5,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from analysis.action_checker import check_elbow_angle
+from thresholds import TARGET_LIFT, MIN_VISIBILITY, MAX_TRACKING_GAP_SECONDS
 from analysis.angles import calculate_angle
 from analysis.rep_counter import RepCounter
 
@@ -25,7 +26,7 @@ class RepResult:
     messages: tuple[str, ...]
 
 
-def measure_pose(landmarks, min_visibility=0.5):
+def measure_pose(landmarks, min_visibility=MIN_VISIBILITY):
     """Measure outward upper-arm lift and elbow angles in world coordinates."""
     if len(landmarks) < 17:
         return None
@@ -62,7 +63,7 @@ def measure_pose(landmarks, min_visibility=0.5):
 
 
 class ReverseFlyAnalyzer:
-    def __init__(self, target_lift=70, max_gap_ms=250):
+    def __init__(self, target_lift=TARGET_LIFT, max_gap_ms=MAX_TRACKING_GAP_SECONDS*1000):
         # Count attempts from 25° even when they fall short of the quality target.
         self.counter = RepCounter(up_threshold=25 / 90, down_threshold=15 / 90)
         self.target_lift = target_lift

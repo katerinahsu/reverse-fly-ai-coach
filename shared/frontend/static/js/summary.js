@@ -333,18 +333,35 @@
             : '本機成果預覽');
         if (result.session_id) {
             $('attempts').hidden = false;
+            const rules = result.thresholds;
+            setText('saved-criteria', rules.exercise === 'bent_over_reverse_fly'
+                ? `站姿俯身 · 手肘 ${rules.elbow_min}–${rules.elbow_max}° · 水平外展 ${rules.lift_min}–${rules.rules.upper_arm.max}° · 理想率 ${result.ideal_rate == null ? '—' : result.ideal_rate+'%'}`
+                : `本次評分使用雙側手肘內夾角 ${rules.elbow_min}–${rules.elbow_max}°，雙側上臂外展投影角至少 ${rules.lift_min}°。`);
             const angle = n => n == null ? '—' : n.toFixed(2)+'°';
+            const q = result.quality_index;
+            const csv = document.createElement("a");
+            csv.href = "/api/history/" + result.session_id + "/reps.csv";
+            csv.textContent = "下載逐下評分 CSV";
+            $("attempt-list").append(csv);
+            if (q) {
+                const names = {hinge:'髖穩定',pause:'頂點停頓',lowering:'下放',elbow:'手肘控制',upper_arm:'幅度',symmetry:'對稱',torso:'軀幹穩定',velocity:'速度一致性',consistency:'幅度一致性',wavelet:'頻譜相似度'};
+                const box = document.createElement('p');
+                box.className = 'report-note';
+                box.textContent = `實驗品質分數 ${q.score} / 100（可用權重 ${q.coverage}%） · ` +
+                    Object.entries(q.components).map(([k,v]) => names[k] + ' ' + (v ?? '資料不足')).join(' · ');
+                $('attempt-list').append(box);
+            }
             for (const rep of result.reps) {
                 const line = document.createElement('article');
                 line.className = 'attempt ' + rep.status;
                 const title = document.createElement('strong');
-                const verdict = {correct:'合格', incorrect:'未達標', unreadable:'無法評估'}[rep.status];
-                title.textContent = '第 '+rep.set_number+' 組 · 累計第 '+rep.rep+' 下 · '+verdict;
+                const verdict = rep.grade ?? {correct:'合格', incorrect:'未達標', unreadable:'無法評估'}[rep.status];
+                title.textContent = '第 '+rep.set_number+' 組 · 累計第 '+rep.rep+' 下 · '+verdict+(rep.rep_score == null ? '' : ' · '+rep.rep_score+' 分');
                 const angles = document.createElement('p');
                 angles.textContent = '手肘（左／右） '+angle(rep.left.elbow)+' ／ '+angle(rep.right.elbow)+
                     '　幅度（左／右） '+angle(rep.left.lift)+' ／ '+angle(rep.right.lift);
                 const why = document.createElement('p');
-                why.textContent = rep.notes.join('、');
+                why.textContent = [rep.levels, ...rep.notes].filter(Boolean).join(' · ');
                 line.append(title,angles,why);
                 $('attempt-list').append(line);
             }

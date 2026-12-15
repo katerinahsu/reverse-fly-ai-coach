@@ -30,13 +30,19 @@ class ReverseFlyTests(unittest.TestCase):
         self.assertEqual(analyzer.reps[1].lift, (54, 82))
         self.assertEqual(analyzer.pass_rate, 0.5)
 
-    def test_top_elbow_violation_fails_rep(self):
+    def test_elbow_inside_new_interval(self):
         analyzer = ReverseFlyAnalyzer()
         analyzer.update(0, frame(5))
         analyzer.update(200, frame(82, left_elbow=138))
+        self.assertEqual(analyzer.update(400, frame(5)).status, "correct")
+
+    def test_top_elbow_violation_fails_rep(self):
+        analyzer = ReverseFlyAnalyzer()
+        analyzer.update(0, frame(5))
+        analyzer.update(200, frame(82, left_elbow=134))
         result = analyzer.update(400, frame(5))
         self.assertEqual(result.status, "incorrect")
-        self.assertEqual(result.elbow, (138, 160))
+        self.assertEqual(result.elbow, (134, 160))
 
     def test_missing_peak_wrist_excludes_rep_from_pass_rate(self):
         analyzer = ReverseFlyAnalyzer()

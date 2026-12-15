@@ -54,9 +54,10 @@
     // ==============================
 
     let token, part = 0, saving = false;
-    // Only active frames enter the server's shared 3D counter.
+    let torsoReady = false;
     function frameHeaders() {
-        return state === "active" && !saving ? {
+        return ["active","preparing"].includes(state) && !saving ? {
+            "X-Calibration": state === "preparing" ? "1" : "0",
             "X-Workout": token, "X-Set": String(currentSet), "X-Part": String(part)
         } : {};
     }
@@ -97,6 +98,7 @@
 
     function beginPreparation(delay = PREPARE_MS) {
         trainingStartedAt = null;
+        torsoReady = false;
         prepareDeadline = performance.now() + delay;
         resetCycle();
         state = "preparing";
@@ -310,8 +312,8 @@
         if (state === "preparing") {
             const remaining = Math.max(0, Math.ceil((prepareDeadline - performance.now()) / 1000));
             showMessage(
-                remaining > 0 ? `準備訓練・${remaining} 秒` : "即將開始訓練",
-                remaining > 0 ? "倒數期間不計數" : "正在啟動訓練"
+                remaining > 0 ? `準備訓練・${remaining} 秒` : "等待軀幹校正",
+                torsoReady ? "軀幹校正完成" : "雙臂自然垂下，保持俯身穩定 2 秒，肩髖需入鏡"
             );
         } else if (state === "starting") {
             showMessage("正在啟動分析", "請維持起始姿勢，尚未開始計數");
@@ -344,7 +346,7 @@
                         .join("、")
                     || `第 ${currentSet} 組・${currentReps} / ${TARGET_REPS} 下`;
 
-                showMessage(title, message);
+                showMessage(result.rep_score == null ? (result.grade ?? title) : result.grade+" · "+result.rep_score+" 分", message);
 
             } else {
 
@@ -474,7 +476,7 @@
         currentReps = 0;
         restRemaining = REST_SECONDS * 1000;
         restDeadline = null;
-        activateTraining(now);
+        beginPreparation();
         render();
     }
 
@@ -653,6 +655,7 @@
             beginPreparation();
         }
 
+        if (state === "preparing" && r.calibration_set === currentSet) torsoReady = r.torso_ready === true;
         if (["preparing", "starting", "rest", "rest_done"].includes(state)) {
             render();
             return;
@@ -726,8 +729,8 @@
             }
         }
 
-        // 狀態轉換由時間觸發，不依賴新的影格或姿勢穩定。
-        if (state === "preparing" && now >= prepareDeadline) {
+        // 校正影格不計次。
+        if (state === "preparing" && torsoReady && now >= prepareDeadline) {
             beginFirstSet(now);
         } else if (state === "rest_done") {
             nextSet(now);

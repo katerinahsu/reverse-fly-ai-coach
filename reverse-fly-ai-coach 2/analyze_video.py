@@ -94,12 +94,12 @@ def main():
         help="MediaPipe Pose Landmarker 的 .task 檔案",
     )
     parser.add_argument(
-        "--target-lift", type=float, default=70,
-        help="每側上臂開合幅度的合格門檻，預設 70 度",
+        "--target-lift", type=float, default=None,
+        help="每側上臂開合幅度的合格門檻，預設讀取 thresholds.csv",
     )
     parser.add_argument("--report", type=Path, help="另存含 Week 6 與 Week 7 的 JSON 報告")
     args = parser.parse_args()
-    if not 25 <= args.target_lift <= 90:
+    if args.target_lift is not None and not 25 <= args.target_lift <= 90:
         parser.error("--target-lift 必須介於 25 和 90 度")
     if not args.video.is_file():
         parser.error(f"找不到影片：{args.video}")
@@ -120,14 +120,15 @@ def main():
 
     vision.MODEL_PATH = args.model
     try:
-        result = training.recording(args.video, target_lift=args.target_lift)
+        result = training.recording(args.video, target_lift=args.target_lift or training.TARGET_LIFT)
     except (OSError, RuntimeError, ValueError) as error:
         parser.exit(1, f"分析失敗：{error}\n")
     for r in result['reps']:
-        print(f"第 {r['rep']} 下・{r['peak']:.2f} 秒", r['status'],
+        print(f"第 {r['rep']} 下・{r['peak']:.2f} 秒", r["grade"], r["rep_score"], "分",
               "左右手肘", r['left']['elbow'], r['right']['elbow'],
               "左右幅度", r['left']['lift'], r['right']['lift'], *r['notes'])
     print("整組合格率", "無可評估次數" if result['pass_rate'] is None else f"{result['pass_rate']}%")
+    print("理想率",result["ideal_rate"])
     if args.report:
         result['analysis'] = features(result.pop('samples'))
         with args.report.open('x', encoding='utf-8') as output:

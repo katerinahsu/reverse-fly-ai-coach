@@ -3,7 +3,7 @@
 from flask import Flask, render_template
 
 from backend.api import api
-from backend.analysis import TARGET_LIFT
+from backend.analysis import TARGET_LIFT, ELBOW_MIN, ELBOW_MAX
 
 
 app = Flask(__name__)
@@ -18,7 +18,7 @@ def home():
 
 @app.get("/video")
 def video_page():
-    return render_template("video.html", target_lift=TARGET_LIFT)
+    return render_template("video.html", target_lift=TARGET_LIFT, low=ELBOW_MIN, high=ELBOW_MAX)
 
 
 if __name__ == "__main__":

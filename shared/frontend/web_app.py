@@ -7,7 +7,7 @@ import math
 import cv2
 import numpy as np
 
-from backend.analysis import measure_recorded_pose
+from backend.training import measure
 from flask import Flask, render_template, request, jsonify
 
 from vision.pose_detector import PoseDetector
@@ -671,7 +671,7 @@ def analyze():
             # 新增：影格分析時間戳
 
             "timestamp": timestamp,
-            "measurement": measure_recorded_pose(pose_frame),
+            "measurement": measure(pose_frame),
 
 
             # 校正結果

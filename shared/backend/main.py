@@ -1,6 +1,7 @@
 import os
 
 from fastapi import Request
+from fastapi.responses import RedirectResponse
 from database.home_stats import get_home_stats
 from backend.landmark_converter import convert_landmarks
 from backend.analyzer_manager import analyzer_manager
@@ -44,11 +45,10 @@ class RegisterRequest(BaseModel):
     password: str = Field(min_length=12, max_length=1024)
 
 
-@app.get("/")
-def home():
-    return {
-        "message": "Reverse Fly AI Coach API is running"
-    }
+@app.get("/", include_in_schema=False)
+def home(request: Request):
+    return RedirectResponse("/home" if request.session.get("user_id") else "/login",
+                            status_code=303, headers={"Cache-Control": "no-store"})
 
 
 @app.get("/health")

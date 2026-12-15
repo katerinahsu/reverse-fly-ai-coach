@@ -114,7 +114,7 @@ async def vision_request(request, path):
             if result.status_code == 200 and path == "/api/analyze":
                 data = result.get_json()
                 if request.headers.get("X-Workout"):
-                    reports.live_frame(uid, token, group, part, data)
+                    reports.live_frame(uid, token, group, part, data, request.headers.get("X-Calibration") == "1")
                 data.pop("measurement", None)
                 return JSONResponse(data)
             return Response(result.data, status_code=result.status_code,

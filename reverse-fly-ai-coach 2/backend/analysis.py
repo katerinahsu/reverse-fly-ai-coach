@@ -9,10 +9,24 @@ from math import asin, degrees, dist, sqrt
 from opencv_mediapipe.vision import iter_pose_frames
 
 
+from pathlib import Path
+import sys
+
+# GitHub checkout shares one directory. Standalone archives include it locally.
+_root = Path(__file__).resolve().parents[1]
+_shared = _root / "shared"
+if not _shared.is_dir():
+    _shared = _root.parent / "shared"
+if str(_shared) not in sys.path:
+    sys.path.insert(0, str(_shared))
+from thresholds import (ELBOW_MIN, ELBOW_MAX, TARGET_LIFT, MIN_VISIBILITY,
+                        ATTEMPT_RISE, MAX_TRACKING_GAP_SECONDS)
+
+
 def check_elbow_angle(angle):
     """
     根據手肘角度判斷動作。
-    暫定合格範圍：150～170 度。
+    使用 thresholds.csv 中的手肘內夾角範圍。
     """
 
     # 無法取得有效角度
@@ -20,11 +34,11 @@ def check_elbow_angle(angle):
         return {"status": "unreadable", "message": "無法辨識手肘，請調整拍攝位置"}
 
     # 手肘彎曲過多
-    if angle < 150:
+    if angle < ELBOW_MIN:
         return {"status": "incorrect", "message": "手肘彎曲過多，請稍微伸直"}
 
     # 手肘過直
-    if angle > 170:
+    if angle > ELBOW_MAX:
         return {"status": "incorrect", "message": "手肘過直，請保持自然微彎"}
 
     # 符合設定的範圍
@@ -280,18 +294,6 @@ def count_reps(data, *, attempt_rise=None):
     }
 
 
-MIN_VISIBILITY = 0.5
-
-
-TARGET_LIFT = 70
-
-
-ATTEMPT_RISE = 20
-
-
-MAX_TRACKING_GAP_SECONDS = 0.25
-
-
 def measure_recorded_pose(pose_frame):
     row = convert_pose_frame_to_3d(pose_frame)
     if row is None or any(
@@ -405,17 +407,8 @@ MAX_DURATION_MS = 120_000
 
 
 def analyze_recording(path):
-    rows = []
-    frame_count = 0
-    with closing(iter_pose_frames(path, max_duration_ms=MAX_DURATION_MS)) as frames:
-        for pose_frame in frames:
-            frame_count += 1
-            row = measure_recorded_pose(pose_frame)
-            if row is not None:
-                rows.append(row)
-
-    return {
-        **score_recording(rows),
-        "readable_frames": len(rows),
-        "total_frames": frame_count,
-    }
+    """Use the same standing profile as live sessions and the CLI."""
+    from backend.training import recording
+    result = recording(path)
+    result.pop("samples")
+    return result

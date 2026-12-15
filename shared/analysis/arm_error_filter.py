@@ -1,3 +1,4 @@
+from thresholds import ELBOW_MIN, ELBOW_MAX
 
 from analysis.error_filter import ErrorFilter
 
@@ -20,9 +21,9 @@ class ArmErrorFilter:
             status = result["status"]
 
             if status == "incorrect":
-                if angle < 150:
+                if angle < ELBOW_MIN:
                     error_type = f"{side}_elbow_too_bent"
-                elif angle > 170:
+                elif angle > ELBOW_MAX:
                     error_type = f"{side}_elbow_too_straight"
                 else:
                     error_type = None

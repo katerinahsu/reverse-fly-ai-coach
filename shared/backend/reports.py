@@ -15,6 +15,7 @@ from database import workout_repository as repo
 from database.home_stats import TAIPEI, get_home_stats
 from database.user_progress import get_user_progress
 from backend.features import features
+from thresholds import snapshot
 from backend.training import Workout
 
 router = APIRouter()
@@ -76,7 +77,7 @@ def save(uid, token, source, plan, result):
     return sid
 
 
-def live_frame(uid, token, group, part, data):
+def live_frame(uid, token, group, part, data, calibrating=False):
     with lock:
         now = monotonic()
         for key in list(active):
@@ -91,6 +92,14 @@ def live_frame(uid, token, group, part, data):
         active[key] = (now,workout)
         measurement = data.pop('measurement',None)
         data['bilateral_ready'] = measurement is not None
+        if calibrating:
+            if workout.calibration_group != group:
+                from backend.quality import TorsoCalibration
+                workout.calibration = TorsoCalibration()
+                workout.calibration_group = group
+            workout.calibration.add(measurement,data["timestamp"])
+            data.update(torso_ready=workout.calibration.ready, calibration_set=group)
+            return
         workout.feed(measurement,data['timestamp'],(group,part))
         data['reps'] = [r for r in workout.reps if r['set_number']==group]
 
@@ -155,6 +164,11 @@ def presets(request: Request):
                 best=max(rows,key=lambda r:(r['correct_reps'],r['accuracy'] or 0),default=None))
 
 
+@router.get('/api/thresholds')
+def current_thresholds():
+    return snapshot()
+
+
 @router.get('/api/history/{sid}')
 def detail(sid: int, request: Request):
     uid = user(request)
@@ -164,9 +178,39 @@ def detail(sid: int, request: Request):
     if not row:
         raise HTTPException(404,'沒有這筆分析紀錄')
     result = json.loads(zlib.decompress(row[0]))
+    # Reports saved before profiles existed used the original elbow interval.
+    result.setdefault("thresholds", dict(elbow_min=150, elbow_max=170,
+                                        lift_min=result["target_lift"]))
     result['analysis'] = features(result.pop('samples'))
     result.update(next(r for r in records(uid) if r['session_id']==sid))
     result['quality'] = dict(correct=result['passed_reps'],incorrect=result['failed_reps'],
                              unreadable=result['unreadable_reps'])
     result['error_counts'] = {e['code']:e['count'] for e in result['errors']}
     return result
+
+
+@router.get('/api/history/{sid}/reps.csv')
+def export_reps(sid: int, request: Request):
+    import csv
+    import io
+    from fastapi.responses import Response
+    data = detail(sid, request)
+    stream = io.StringIO()
+    writer = csv.writer(stream)
+    writer.writerow(['set','rep','peak_s','status','left_elbow_deg','left_grade',
+                     'right_elbow_deg','right_grade','left_lift_deg','right_lift_deg',
+                     'symmetry_deg','torso_deg','mean_speed_deg_s','elbow_control',
+                     'workout_quality','weight_coverage_pct','grade','left_lift_grade','right_lift_grade','hinge_deg','pause_s','lowering_s','pass_rate','ideal_rate','rep_score','torso_grade','torso_mode','torso_calibration_s','torso_warning_s','torso_over_s'])
+    q = data.get('quality_index') or {}
+    for r in data['reps']:
+        writer.writerow([r['set_number'],r['rep'],r['peak'],r['status'],
+                         r['left']['elbow'],r['left'].get('grade'),r['right']['elbow'],
+                         r['right'].get('grade'),r['left']['lift'],r['right']['lift'],
+                         r.get('symmetry'),r.get('torso'),r.get('speed'),r.get('elbow_control'),
+                         q.get('score'),q.get('coverage'),r.get('grade'),
+                         r['left'].get('lift_grade'),r['right'].get('lift_grade'),
+                         r.get('hinge'),r.get('pause'),r.get('lowering'),data.get('pass_rate'),data.get('ideal_rate'),r.get('rep_score'),
+                         r.get('torso_grade'),r.get('torso_mode'),r.get('torso_calibration_s'),
+                         r.get('torso_warning_s'),r.get('torso_over_s')])
+    return Response(stream.getvalue().encode('utf-8-sig'),media_type='text/csv',
+                    headers={'Content-Disposition':f'attachment; filename="reps-{sid}.csv"'})

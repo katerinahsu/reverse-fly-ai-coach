@@ -4,6 +4,14 @@
     const input = $('video-file'), preview = $('video-preview'), drop = $('video-drop');
     const selected = $('video-selected'), status = $('video-status');
     const maxBytes = 100 * 1024 * 1024, maxSeconds = 120;
+    const note = $('threshold-note');
+    function showCriteria(rules) {
+        note.textContent = `雙側手肘內夾角 ${rules.elbow_min}–${rules.elbow_max}°（屈曲 ${180-rules.elbow_max}–${180-rules.elbow_min}°），站姿俯身雙側水平外展 ${rules.lift_min}–${rules.rules.upper_arm.max}°。建議片頭雙臂垂下並穩定俯身 2 秒。軀幹持續偏移會限制分級。四項各占 25%，有疑慮最高為可以，單項不合格則整下不合格。理想與可以計入合格，有疑慮與不合格不計入合格。無法評估的次數不列入合格率。`;
+    }
+    fetch('/api/thresholds', {cache:'no-store'}).then(r => {
+        if (!r.ok) throw new Error();
+        return r.json();
+    }).then(showCriteria).catch(() => {note.textContent = '無法讀取評分門檻，請重新整理。';});
     let uploadId;
     let objectURL = null, activeFile = null;
     function message(text, error = false) {
@@ -73,11 +81,11 @@
     const rows = $('rep-results'), tableContainer = $('rep-table-container');
     const emptyResults = $('empty-results'), progress = $('progress');
     const statusLabels = { correct: "合格", incorrect: "未達標", unreadable: "無法評估" };
-    function addMeasureCell(row, value, passed) {
+    function addMeasureCell(row, value, passed, grade) {
         const cell = row.insertCell();
         cell.textContent = value === null ? "—" : `${value.toFixed(1)}°`;
         const label = document.createElement("small");
-        label.textContent = passed === null ? "無法評估" : passed ? "達標" : "未達標";
+        label.textContent = grade ?? (passed === null ? "無法評估" : passed ? "達標" : "未達標");
         if (passed === false) label.className = "video-incorrect";
         cell.append(label);
     }
@@ -87,7 +95,7 @@
             result.pass_rate === null ? "無可評估次數" : `${result.pass_rate.toFixed(1)}%`;
         document.querySelector("#score-detail").textContent =
             `完成 ${result.total_reps} 下 · 合格 ${result.passed_reps} / 可評估 ${result.scored_reps} 下` +
-            ` · 無法評估 ${result.unreadable_reps} 下`;
+            ` · 理想率 ${result.ideal_rate == null ? '—' : result.ideal_rate+'%'} · 無法評估 ${result.unreadable_reps} 下`;
         rows.replaceChildren();
 
         for (const rep of result.reps) {
@@ -104,12 +112,12 @@
                 preview.scrollIntoView({ block: "nearest" });
             });
             time.append(jump);
-            addMeasureCell(row, rep.left.elbow, rep.left.elbow_passed);
-            addMeasureCell(row, rep.right.elbow, rep.right.elbow_passed);
-            addMeasureCell(row, rep.left.lift, rep.left.lift_passed);
-            addMeasureCell(row, rep.right.lift, rep.right.lift_passed);
+            addMeasureCell(row, rep.left.elbow, rep.left.elbow_passed, rep.left.grade);
+            addMeasureCell(row, rep.right.elbow, rep.right.elbow_passed, rep.right.grade);
+            addMeasureCell(row, rep.left.lift, rep.left.lift_passed, rep.left.lift_grade);
+            addMeasureCell(row, rep.right.lift, rep.right.lift_passed, rep.right.lift_grade);
             const verdict = row.insertCell();
-            verdict.textContent = statusLabels[rep.status];
+            verdict.textContent = (rep.grade ?? statusLabels[rep.status]) + (rep.rep_score == null ? "" : " · "+rep.rep_score+" 分");
             verdict.className = `video-${rep.status}`;
             if (rep.notes?.length) {
                 const reason = document.createElement("small");
@@ -152,6 +160,7 @@
             const data = await response.json();
             if (activeFile !== file) return;
             if (!response.ok) throw new Error(data.error || data.detail || '分析失敗');
+            showCriteria(data.thresholds);
             renderResults(data);
             $('open-report').hidden = !data.session_id;
             if (data.session_id) $('open-report').href='/summary?id='+data.session_id;
