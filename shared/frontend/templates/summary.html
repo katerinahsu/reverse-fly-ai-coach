@@ -15,11 +15,11 @@
           href="../static/css/common.css?v=palette-v1">
 
     <link rel="stylesheet"
-          href="../static/css/summary.css?v=palette-v1">
+          href="../static/css/summary.css?v=fix-2026-12">
 
     <link rel="stylesheet" href="../static/css/w8_analysis.css?v=palette-v1">
 
-    <script src="/static/js/site_language.js?v=1" defer></script>
+    <script src="/static/js/site_language.js?v=fix-2026-12" defer></script>
 </head>
 
 <body>
@@ -222,7 +222,7 @@
 
             <p class="report-note">
 
-                尚未串接正式動作品質分析功能。
+                正在載入動作品質分析…
 
             </p>
 
@@ -252,12 +252,12 @@
         <!-- W8 進階分析：僅顯示實際收到的資料 -->
         <section class="report-card" id="attempts" hidden>
             <h2>逐下判定</h2>
-            <p class="report-note">雙臂共同頂點・左右手肘各 150–170°，兩側向外抬舉各至少 70°。數值是模型估計，門檻仍待人工驗證。</p>
+            <p class="report-note">雙臂共同頂點・左右手肘各 150–170°，兩側向外抬舉各至少 70°。角度由 AI 從影像估算，僅供練習參考。</p>
             <div id="attempt-list"></div>
         </section>
         <section class="report-card w8-report" id="w8-analysis" aria-labelledby="w8-title">
             <h2 id="w8-title">Week 6 ｜關節角度與速度</h2>
-            <p class="report-note" id="w8-status" role="status">尚無分析資料；等待後端提供本次訓練的關節角度及統計結果。</p>
+            <p class="report-note" id="w8-status" role="status">正在載入本次訓練的關節角度與統計結果…</p>
             <label class="w8-select-label" for="w8-joint">分析部位</label>
             <select id="w8-joint" disabled><option>尚無資料</option></select>
             <h3>關節角度變化趨勢</h3>
@@ -325,7 +325,7 @@
 
     <script src="../static/js/api.js?v=palette-v1"></script>
 
-    <script src="../static/js/summary.js?v=palette-v1"></script>
+    <script src="../static/js/summary.js?v=fix-2026-12"></script>
     <script src="../static/js/w8_analysis.js?v=palette-v1"></script>
 
 </body>

@@ -84,6 +84,12 @@
     // 2. 共用工具
     // ==============================
 
+    // 從 started_at 取出 HH:MM，用來分辨同一天的多筆紀錄
+    function timeOf(record) {
+        const match = /T(\d{2}:\d{2})/.exec(String(record?.started_at ?? ""));
+        return match ? match[1] : "";
+    }
+
     function createElement(tag, className, text) {
 
         const element = document.createElement(tag);
@@ -518,6 +524,7 @@
 
                 record.training_date
                     .replaceAll("-", "/")
+                    + (timeOf(record) ? " " + timeOf(record) : "")
             )
         );
 
@@ -801,13 +808,13 @@
                 if (prev !== null) draw("line", {x1:x(prev.i), y1:y(prev.rate), x2:x(i), y2:y(rate), class:"error-trend-line"});
                 const point = draw("circle", {cx:x(i), cy:y(rate), r:rows.length > 40 ? 2 : 4, class:"error-trend-point"});
                 const title = document.createElementNS(svg.namespaceURI, "title");
-                title.textContent = `${row.date}：${rate.toFixed(1)}%`;
+                title.textContent = `${row.date}${row.time ? " " + row.time : ""}：${rate.toFixed(1)}%`;
                 point.appendChild(title);
                 if (rows.length <= 10) draw("text", {x:x(i), y:y(rate)-9, "text-anchor":"middle", class:"error-trend-value"}, `${rate.toFixed(1)}%`);
                 prev = {i, rate};
             } else { prev = null; }
             if (i === 0 || i === rows.length - 1 || (i % Math.max(1, Math.ceil(rows.length / 6)) === 0)) {
-                draw("text", {x:x(i), y:234, "text-anchor":"middle", class:"error-trend-label"}, row.date.slice(5).replace("-", "/"));
+                draw("text", {x:x(i), y:234, "text-anchor":"middle", class:"error-trend-label"}, row.date.slice(5).replace("-", "/") + (row.time && rows.filter(r => r.date === row.date).length > 1 ? " " + row.time : ""));
             }
         });
         host.appendChild(svg);
@@ -939,7 +946,7 @@
 
 
         if (!partialOnly && !unavailable) {
-            trendRows = records.map(record => ({date: record.training_date, rate: validRate(record.error_rate)}));
+            trendRows = records.map(record => ({date: record.training_date, time: timeOf(record), rate: validRate(record.error_rate)}));
         }
         if (partialOnly) {
             filterButtons.forEach(button => {

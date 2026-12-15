@@ -584,6 +584,14 @@
         }
     }
 
+    // 離開頁面前提醒尚未儲存的訓練
+    $("home-link")?.addEventListener("click", event => {
+        const unsaved = saving || (hasStarted && !["idle", "finished"].includes(state));
+        if (unsaved && !confirm("本次訓練尚未儲存，確定要離開嗎？要儲存請先按「結束訓練」。")) {
+            event.preventDefault();
+        }
+    });
+
     // 18. 接收 camera.js 辨識結果
     // ==============================
 

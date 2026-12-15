@@ -119,7 +119,7 @@
 
         if (!record) {
 
-            container.textContent = "尚無訓練紀錄";
+            container.textContent = "尚無即時訓練紀錄（影片分析不列入菜單）";
 
             return;
         }
@@ -462,11 +462,21 @@
 
             const settings = getSettings();
 
-            if (!validMenu(settings) || !validWeight(settings.dumbbell_weight_kg)) {
+            if (!validMenu(settings)) {
 
                 showMessage(
-                    "請確認訓練設定的數值範圍"
+                    "請確認訓練設定的數值範圍：組數 1～10、每組 1～50 下、休息 0～300 秒"
                 );
+
+                return;
+            }
+
+            if (!validWeight(settings.dumbbell_weight_kg)) {
+
+                showMessage(
+                    "請填寫單手啞鈴重量（0～100 kg，徒手請填 0）"
+                );
+                weightInput.focus();
 
                 return;
             }

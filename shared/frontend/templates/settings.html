@@ -11,7 +11,7 @@
 
     <link rel="stylesheet" href="../static/css/common.css?v=palette-v2">
     <link rel="stylesheet" href="../static/css/settings.css?v=palette-v2">
-    <script src="/static/js/site_language.js?v=1" defer></script>
+    <script src="/static/js/site_language.js?v=fix-2026-12" defer></script>
 </head>
 
 <body>
@@ -67,7 +67,7 @@
 
         <!-- 設定本次訓練 -->
 
-        <form id="settings-form" method="post">
+        <form id="settings-form" method="post" novalidate>
 
             <h2 class="section-title">
                 設定本次訓練菜單（可手動輸入）
@@ -161,7 +161,7 @@
                             data-change="-0.5">−</button>
                     <input id="dumbbell-weight" type="number"
                            min="0" max="100" step="0.1"
-                           placeholder="0" required>
+                           value="0" placeholder="徒手請填 0" required>
                     <span>kg</span>
                     <button type="button" data-target="dumbbell-weight"
                             data-change="0.5">＋</button>
@@ -221,7 +221,7 @@
     </main>
 
     <script src="../static/js/api.js?v=palette-v1"></script>
-    <script src="../static/js/settings.js?v=palette-v1"></script>
+    <script src="../static/js/settings.js?v=fix-2026-12"></script>
 
 </body>
 

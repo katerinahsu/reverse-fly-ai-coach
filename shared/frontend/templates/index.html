@@ -14,8 +14,8 @@
     <link rel="stylesheet"
           href="{{ url_for('static', filename='css/style.css') }}?v=training-palette-v1">
 
-    <script src="/static/js/site_language.js?v=1" defer></script>
-    <link rel="stylesheet" href="/static/css/training_theme.css?v=training-palette-v1">
+    <script src="/static/js/site_language.js?v=fix-2026-12" defer></script>
+    <link rel="stylesheet" href="/static/css/training_theme.css?v=fix-2026-12">
 </head>
 
 <body>
@@ -25,6 +25,7 @@
             <h1>俯身飛鳥 AI 教練</h1>
             <p>Reverse Fly AI Coach</p>
         </div>
+        <a id="home-link" class="home-link" href="/home">← 返回首頁</a>
     </header>
 
     <main class="training-layout">
@@ -217,7 +218,7 @@
     </script>
 
 
-    <script src="{{ url_for('static', filename='js/training.js') }}?v=palette-v1">
+    <script src="{{ url_for('static', filename='js/training.js') }}?v=fix-2026-12">
     </script>
 
 </body>
