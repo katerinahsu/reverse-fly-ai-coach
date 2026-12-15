@@ -20,8 +20,10 @@
     }
     function clear() {
         activeFile = null;
+        $('video-save').checked = false;
+        $('open-report').hidden = true;
         results.hidden = true;
-        ['video-sets','video-reps','video-weight'].forEach(id => $(id).disabled = false);
+        ['video-sets','video-reps','video-weight','video-save'].forEach(id => $(id).disabled = false);
         submit.disabled = true;
         $('progress').textContent = '';
         preview.pause();
@@ -142,15 +144,16 @@
             if (!field.reportValidity()) return;
         }
         const file = activeFile;
+        const save = $('video-save').checked;
         const body = new FormData();
         body.append('video', file);
         submit.disabled = true;
-        ['video-sets','video-reps','video-weight'].forEach(id => $(id).disabled = true);
+        ['video-sets','video-reps','video-weight','video-save'].forEach(id => $(id).disabled = true);
         results.hidden = true;
         message('影片已選擇');
         progress.textContent = '正在逐幀分析，請稍候…';
         try {
-            const params = new URLSearchParams();
+            const params = new URLSearchParams({save: String(save)});
             for (const [key,id] of [['target_sets','video-sets'],['target_reps','video-reps'],['dumbbell_weight_kg','video-weight']]) {
                 if ($(id).value !== '') params.set(key, $(id).value);
             }
@@ -162,11 +165,14 @@
             if (!response.ok) throw new Error(data.error || data.detail || '分析失敗');
             showCriteria(data.thresholds);
             renderResults(data);
-            $('open-report').hidden = !data.session_id;
-            if (data.session_id) $('open-report').href='/summary?id='+data.session_id;
+            const saved = data.saved === true && Boolean(data.session_id);
+            $('open-report').hidden = !saved;
+            if (saved) $('open-report').href='/summary?id='+data.session_id;
             const weight = $('video-weight').value;
             progress.textContent = '分析完成，點選次數可回看動作頂點。' +
                 (weight === '' ? '' : ' 雙手總負重 ' + (Number(weight)*2*data.total_reps).toFixed(1) + ' kg');
+            if (!saved) progress.textContent += save
+                ? ' 未取得有效的完整動作，未儲存。' : ' 僅測試，未寫入歷史紀錄。';
         } catch (error) {
             if (activeFile === file) progress.textContent = '分析失敗，' + error.message;
         } finally {
@@ -174,7 +180,7 @@
                 progress.textContent += ' 已寫入歷史紀錄。';
             } else if (activeFile === file) {
                 submit.disabled = false;
-                ['video-sets','video-reps','video-weight'].forEach(id => $(id).disabled = false);
+                ['video-sets','video-reps','video-weight','video-save'].forEach(id => $(id).disabled = false);
             }
         }
     });

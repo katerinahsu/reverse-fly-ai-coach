@@ -18,3 +18,22 @@
 .attempt.incorrect strong,.attempt.incorrect p:last-child {color:#943a52}
 .attempt.correct strong {color:#24614a}
 .attempt.unreadable {color:#526176}
+
+#print-joints { display: none; }
+@media print {
+    @page { size: A4; margin: 13mm; }
+    body, .summary-container { background: white; color: #172936; width: auto; max-width: none; margin: 0; padding: 0; }
+    nav, button, select, .summary-actions, .success-card, .w8-actions, #summary-message,
+    #w8-analysis, .language-switcher, body > :not(main) { display: none !important; }
+    .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .summary-container .summary-stat, .summary-container .report-card { padding: 8px; margin: 6px 0; box-shadow: none; }
+    .summary-stat h2 { font-size: 14pt; }
+    .summary-stat, .quality-layout, .error-report .report-card, .attempt { break-inside: avoid; }
+    .quality-chart { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    h2,h3 { break-after: avoid; }
+    #print-joints { display: block; font-size: 10pt; }
+    #print-joints section { break-before: page; }
+    #print-joints h2, #print-joints h3, #print-joints p { margin: 2mm 0; }
+    #print-joints svg, #print-joints canvas { display: block; width: 158mm; max-width: 100%; height: auto; margin: auto; }
+    #print-joints canvas { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}

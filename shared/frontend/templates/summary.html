@@ -15,9 +15,9 @@
           href="../static/css/common.css?v=palette-v1">
 
     <link rel="stylesheet"
-          href="../static/css/summary.css?v=palette-v1">
+          href="../static/css/summary.css?v=report-36e2">
 
-    <link rel="stylesheet" href="../static/css/w8_analysis.css?v=palette-v1">
+    <link rel="stylesheet" href="../static/css/w8_analysis.css?v=report-36d">
 
     <script src="/static/js/site_language.js?v=1" defer></script>
 </head>
@@ -44,6 +44,7 @@
         </p>
 
 
+        <p class="report-note" id="report-version"></p>
         <!-- 訓練結束提示 -->
 
         <section class="success-card">
@@ -261,6 +262,7 @@
             <label class="w8-select-label" for="w8-joint">分析部位</label>
             <select id="w8-joint" disabled><option>尚無資料</option></select>
             <h3>關節角度變化趨勢</h3>
+            <p class="report-note" id="angle-definition"></p>
             <div id="w8-angle" class="w8-plot">尚無關節角度資料</div>
             <h3>動作特徵統計</h3>
             <div class="w8-stats">
@@ -277,6 +279,9 @@
             <div id="w8-wavelet" class="w8-plot">尚無小波時頻資料</div>
             <p class="report-note">灰色區域為缺失或邊界影響區。亮色代表該頻率的訊號能量較高，無法單憑此圖判定疲勞。</p>
             <div class="w8-actions">
+                <button id="summary-csv" type="button" class="primary-button" disabled>下載訓練摘要 CSV</button>
+                <button id="reps-csv" type="button" class="primary-button" disabled>下載逐次明細 CSV</button>
+                <button id="wavelet-csv" type="button" class="primary-button" disabled>下載小波 CSV</button>
                 <button id="w8-csv" type="button" class="primary-button" disabled>下載關節數據 CSV</button>
                 <button id="w8-pdf" type="button" class="secondary-button" disabled>列印成果／另存 PDF</button>
             </div>
@@ -321,12 +326,13 @@
 
         </nav>
 
+        <div id="print-joints"></div>
     </main>
 
     <script src="../static/js/api.js?v=palette-v1"></script>
 
-    <script src="../static/js/summary.js?v=palette-v1"></script>
-    <script src="../static/js/w8_analysis.js?v=palette-v1"></script>
+    <script src="../static/js/summary.js?v=reports-36g1"></script>
+    <script src="../static/js/w8_analysis.js?v=reports-36g1"></script>
 
 </body>
 

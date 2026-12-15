@@ -1,8 +1,7 @@
-/* W8 presentation adapter. No demo data, network requests, or changes to counting. */
+/* W8 presentation adapter. The authenticated history endpoint owns the rep CSV. */
 (() => {
     'use strict';
     const $ = id => document.getElementById(id);
-    if (!$('w8-analysis')) return;
     const NS = 'http://www.w3.org/2000/svg';
     const fields = [
         ['mean_angle_deg','mean','°'], ['std_angle_deg','std','°'],
@@ -10,8 +9,8 @@
         ['rom_deg','rom','°'], ['angle_cv_pct','cv','%']
     ];
     const jointNames = {
-        left_elbow:'左手肘', right_elbow:'右手肘', left_arm_raise:'左手臂抬舉',
-        right_arm_raise:'右手臂抬舉', torso:'軀幹'
+        left_elbow:'左手肘', right_elbow:'右手肘', left_upper_arm_unknown:'左上臂（公式未知）', left_arm_raise:'左上臂',
+        right_upper_arm_unknown:'右上臂（公式未知）', right_arm_raise:'右上臂', left_lift:'左肩軸外展 lift', right_lift:'右肩軸外展 lift', torso:'軀幹'
     };
     const finite = Number.isFinite;
     const validAngle = v => finite(v) && v >= 0 && v <= 180;
@@ -31,7 +30,7 @@
         if (!payload || payload.schema_version !== 1 || !Array.isArray(payload.series) || payload.series.length > 12) return [];
         const result = [], seen = new Set();
         for (const s of payload.series) {
-            if (!s || !Object.hasOwn(jointNames,s.joint) || !['2d','3d'].includes(s.coordinate_system)) continue;
+            if (!s || !Object.hasOwn(jointNames,s.joint) || !['2d','3d','unknown'].includes(s.coordinate_system)) continue;
             const key = s.joint + ':' + s.coordinate_system;
             if (seen.has(key)) continue;
             if (!Array.isArray(s.samples) || s.samples.length > 100000 || !s.samples.every((p,i) => p && validTime(p.time_s) && validSegment(p.segment_id) && (i === 0 || p.time_s > s.samples[i-1].time_s))) continue;
@@ -47,10 +46,72 @@
             }
             if (!samples.some(p => p.angle_deg !== null)) continue;
             seen.add(key);
-            result.push({joint:s.joint, coordinate_system:s.coordinate_system, samples, statistics:stats, wavelet:validateWavelet(s.wavelet)});
+            const lift = s.angle_definition === 'shoulder_axis_outward_projection_asin'
+                && ['left_lift','right_lift'].includes(s.source_key);
+            const joint = lift ? s.source_key : s.joint.replace('_arm_raise', '_upper_arm_unknown');
+            result.push({joint, angle_definition:s.angle_definition ?? 'unknown', coordinate_system:s.coordinate_system, samples, statistics:stats, wavelet:validateWavelet(s.wavelet)});
         }
         return result;
     }
+    function cell(value) {
+        if (value == null || (typeof value === 'number' && !finite(value))) return '';
+        let text = String(value);
+        // Prevent spreadsheet formulas in free-text fields.
+        if (typeof value === 'string' && /^\s*[=+@-]/.test(text)) text = "'" + text;
+        return /[",\r\n]/.test(text) ? '"' + text.replaceAll('"','""') + '"' : text;
+    }
+
+    function csv(headers, rows) {
+        const lines = [headers.join(',')];
+        for (const row of rows) lines.push(row.map(cell).join(','));
+        return lines.length > 1 ? '\uFEFF' + lines.join('\r\n') + '\r\n' : null;
+    }
+
+    function summaryCSV(report) {
+        const keys = ['session_id','training_date','source','target_sets','completed_sets',
+            'target_reps','rest_seconds','training_seconds','total_reps','dumbbell_weight_kg',
+            'training_volume_kg','correct_reps','incorrect_reps','unreadable_reps'];
+        return csv([...keys,'accuracy_pct','analysis_version','coordinate_system'],
+            [[...keys.map(k => report[k]), report.accuracy, report.analysis_version ?? 'unknown',
+                report.analysis?.coordinate_system ?? 'unknown']]);
+    }
+
+    function* angles(series) {
+        for (const s of series) for (const p of s.samples) {
+            yield [s.joint,s.coordinate_system,p.segment_id,p.time_s,p.angle_deg,p.velocity_deg_s,
+                ...fields.map(([k]) => s.statistics[k]),s.statistics.mean_abs_angular_velocity_deg_s,
+                s.statistics.max_abs_angular_velocity_deg_s,s.angle_definition];
+        }
+    }
+
+    function* powers(series) {
+        for (const s of series) {
+            const w = s.wavelet;
+            if (!w) continue;
+            for (const [i,hz] of w.frequency_hz.entries()) {
+                for (const [j,time] of w.time_s.entries()) {
+                    yield [s.joint,s.angle_definition,s.coordinate_system,time,hz,w.power[i][j]];
+                }
+            }
+        }
+    }
+
+    function anglesCSV(series) {
+        return csv(['joint','coordinate_system','segment_id','time_s','angle_deg','velocity_deg_s',
+            ...fields.map(([k]) => k),'mean_abs_angular_velocity_deg_s','max_abs_angular_velocity_deg_s','angle_definition'],
+            angles(series));
+    }
+
+    function waveletCSV(series) {
+        return csv(['joint','angle_definition','coordinate_system','time_s','frequency_hz','power'],
+            powers(series));
+    }
+
+    if (typeof document === 'undefined') {
+        module.exports = {normalize,summaryCSV,anglesCSV,waveletCSV};
+        return;
+    }
+    if (!$('w8-analysis')) return;
     function svgEl(tag,attrs={},text=null) {
         const e = document.createElementNS(NS,tag);
         for (const [k,v] of Object.entries(attrs)) e.setAttribute(k,String(v));
@@ -58,10 +119,10 @@
         return e;
     }
     function lineChart(id,samples,key,unit,empty) {
-        const box=$(id); box.replaceChildren();
+        const box=typeof id === 'string' ? $(id) : id; box.replaceChildren();
         const valid=samples.filter(p=>finite(p[key]));
         if (!valid.length) { box.textContent=empty; return; }
-        const w=680,h=260,l=64,r=18,t=16,b=48;
+        const w=680,h=260,l=90,r=18,t=16,b=48;
         let x0=samples[0].time_s,x1=samples.at(-1).time_s;
         if (x0===x1) x1=x0+1;
         let y0=key==='angle_deg'?0:0,y1=key==='angle_deg'?180:0;
@@ -71,7 +132,7 @@
         const svg=svgEl('svg',{viewBox:`0 0 ${w} ${h}`,role:'img','aria-label':key==='angle_deg'?'關節角度時間序列':'角速度時間序列'});
         for(let i=0;i<=4;i++){
             const v=y0+(y1-y0)*i/4, yy=y(v), xx=x(x0+(x1-x0)*i/4);
-            svg.append(svgEl('line',{x1:l,x2:w-r,y1:yy,y2:yy,stroke:'#CBD8DF'}),svgEl('text',{x:l-7,y:yy+4,'text-anchor':'end',fill:'#53636F','font-size':12},fmt(v)),svgEl('text',{x:xx,y:h-b+18,'text-anchor':'middle',fill:'#53636F','font-size':12},fmt(x0+(x1-x0)*i/4)));
+            svg.append(svgEl('line',{x1:l,x2:w-r,y1:yy,y2:yy,stroke:'#CBD8DF'}),svgEl('text',{x:l-7,y:yy+4,'text-anchor':'end',fill:'#53636F','font-size':12},fmt(Math.abs(v) < 1e-9 ? 0 : v)),svgEl('text',{x:xx,y:h-b+18,'text-anchor':'middle',fill:'#53636F','font-size':12},fmt(x0+(x1-x0)*i/4)));
         }
         svg.append(svgEl('text',{x:w/2,y:h-7,'text-anchor':'middle',fill:'#53636F','font-size':13},'時間（秒）'),svgEl('text',{transform:`translate(13 ${h/2}) rotate(-90)`,'text-anchor':'middle',fill:'#53636F','font-size':12},unit));
         let prev=null,path='';
@@ -86,8 +147,8 @@
         svg.append(svgEl('path',{d:path,stroke:'#304F6D','stroke-width':2,fill:'none','stroke-linecap':'round','stroke-linejoin':'round'}));
         box.append(svg);
     }
-    function waveletChart(w) {
-        const box=$('w8-wavelet'); box.replaceChildren();
+    function waveletChart(w, box=$('w8-wavelet')) {
+        box.replaceChildren();
         if(!w){box.textContent='尚無小波時頻資料';return;}
         const canvas=document.createElement('canvas'); canvas.width=760;canvas.height=320;
         canvas.setAttribute('role','img');canvas.setAttribute('aria-label','小波功率時頻熱力圖，橫軸秒，縱軸 Hz，顏色為功率');
@@ -118,29 +179,104 @@
         lineChart('w8-angle',s?.samples??[],'angle_deg','角度（°）','尚無關節角度資料');
         lineChart('w8-velocity',s?.samples??[],'velocity_deg_s','角速度（°/s）','尚無角速度資料');
         waveletChart(s?.wavelet??null);
+        $('angle-definition').textContent = s ? '角度定義 ' + s.angle_definition : '無角度序列或小波資料';
         const st = s?.statistics;
         const speed = x => finite(x) ? fmt(x)+'°/s' : '—';
         $('speed-info').textContent = st ? '平均絕對角速度 '+speed(st.mean_abs_angular_velocity_deg_s)+
-            ' · 最大絕對角速度 '+speed(st.max_abs_angular_velocity_deg_s)+' · 有效配對 '+st.n_valid_velocities : '';
+            ' · 最大絕對角速度 '+speed(st.max_abs_angular_velocity_deg_s)+' · 有效配對 '+(st.n_valid_velocities ?? '—') : '';
         if (st && !s.wavelet) $('w8-wavelet').textContent = '連續有效資料不足，無法估計此頻帶的小波功率。';
     }
     function render(payload) {
         series=normalize(payload);const select=$('w8-joint');select.replaceChildren();
-        if(!series.length){const o=document.createElement('option');o.textContent='尚無資料';select.append(o);select.disabled=true;$('w8-status').textContent='尚無有效分析資料；等待後端提供本次訓練結果。';}
-        else{series.forEach((s,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=`${jointNames[s.joint]}（${s.coordinate_system.toUpperCase()}）`;select.append(o);});select.disabled=false;select.value='0';$('w8-status').textContent='左右手肘與上臂外展分開計算。休息、暫停或缺失的影格不跨段計算角速度。';}
+        if(!series.length){const o=document.createElement('option');o.textContent='尚無資料';select.append(o);select.disabled=true;$('w8-status').textContent='這筆紀錄沒有可用的角度資料。';}
+        else{series.forEach((s,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=`${jointNames[s.joint]}（${s.coordinate_system.toUpperCase()}）`;select.append(o);});select.disabled=false;select.value='0';$('w8-status').textContent='左右手肘與上臂分開計算。休息、暫停或缺失的影格不跨段計算角速度。';}
         $('w8-csv').disabled=!series.length;$('w8-pdf').disabled=!series.length;displaySelected();return series.length;
     }
-    function csvText(){
-        const rows=['joint,coordinate_system,segment_id,time_s,angle_deg,velocity_deg_s,mean_angle_deg,std_angle_deg,min_angle_deg,max_angle_deg,rom_deg,angle_cv_pct,mean_abs_angular_velocity_deg_s,max_abs_angular_velocity_deg_s'];
-        for(const s of series)for(const p of s.samples)rows.push([s.joint,s.coordinate_system,p.segment_id,p.time_s,p.angle_deg??'',p.velocity_deg_s??'',
-            ...fields.map(([k])=>s.statistics[k]??''),s.statistics.mean_abs_angular_velocity_deg_s??'',
-            s.statistics.max_abs_angular_velocity_deg_s??''].join(','));
-        return '\uFEFF'+rows.join('\r\n')+'\r\n';
+    let report = null;
+    function renderReport(data) {
+        report = data;
+        render(data.analysis);
+        $('report-version').textContent = '分析版本 ' + (data.analysis_version ?? 'unknown') +
+            ' · 評分版本 ' + (data.scoring_version ?? 'unknown') +
+            ' · 座標 ' + (data.analysis?.coordinate_system ?? 'unknown') +
+            ' · 目標 ' + (data.target_sets ?? '—') + ' 組 × ' + (data.target_reps ?? '—') +
+            ' 下 · 休息 ' + (data.rest_seconds ?? '—') + ' 秒';
+        $('summary-csv').disabled = false;
+        $('reps-csv').disabled = !data.reps?.length;
+        $('wavelet-csv').disabled = !series.some(s => s.wavelet);
+        $('wavelet-csv').textContent = $('wavelet-csv').disabled ? '小波 CSV（無資料）' : '下載小波 CSV';
+        $('w8-pdf').disabled = false;
     }
+
+    function download(id, name, build) {
+        $(id).addEventListener('click', () => {
+            if (!report || $(id).disabled) return;
+            const text = build();
+            if (!text) return;
+            saveFile(name, new Blob([text], {type:'text/csv;charset=utf-8'}));
+        });
+    }
+
+    function saveFile(name, blob) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'reverse-fly-' + name + '.csv';
+        document.body.append(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function preparePrint() {
+        const box = $('print-joints');
+        box.replaceChildren();
+        if (!report) return;
+        if (!series.length) box.textContent = '本筆紀錄無角度、角速度或小波資料。';
+        for (const s of series) {
+            const page = document.createElement('section');
+            function item(tag, text) {
+                const el = document.createElement(tag);
+                el.textContent = text;
+                page.append(el);
+                return el;
+            }
+            item('h2', jointNames[s.joint] + ' · ' + s.coordinate_system);
+            item('p', '分析版本 ' + (report.analysis_version ?? 'unknown') + ' · ' + s.angle_definition);
+            item('p', fields.map(([key,label,unit]) => label.toUpperCase() + ' ' +
+                (finite(s.statistics[key]) ? fmt(s.statistics[key])+unit : '—')).join(' ｜ '));
+            item('h3','關節角度');
+            lineChart(item('div',''),s.samples,'angle_deg','角度（°）','無角度資料');
+            item('h3','角速度');
+            lineChart(item('div',''),s.samples,'velocity_deg_s','角速度（°/s）','無角速度資料');
+            item('h3','小波功率');
+            waveletChart(s.wavelet,item('div',''));
+            box.append(page);
+        }
+    }
+
     $('w8-joint').addEventListener('change',displaySelected);
-    $('w8-csv').addEventListener('click',()=>{if(!series.length)return;const url=URL.createObjectURL(new Blob([csvText()],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='reverse-fly-w8-angles.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);});
-    $('w8-pdf').addEventListener('click',()=>{if(series.length)window.print();});
-    // Call only with the current authenticated workout's analysis response, after API integration.
-    window.ReverseFlyW8=Object.freeze({render});
+    download('summary-csv','summary',() => summaryCSV(report));
+    $('reps-csv').addEventListener('click', async () => {
+        const button = $('reps-csv');
+        if (button.disabled || !report?.session_id) return;
+        button.disabled = true;
+        try {
+            const response = await fetch('/api/history/' + report.session_id + '/reps.csv', {cache:'no-store'});
+            if (!response.ok || !response.headers.get('content-type')?.startsWith('text/csv'))
+                throw new Error('下載失敗');
+            saveFile('reps', await response.blob());
+        } catch {
+            $('w8-status').textContent = '無法下載逐次明細，請確認登入狀態後再試。';
+        } finally {
+            button.disabled = false;
+        }
+    });
+    download('wavelet-csv','wavelet',() => waveletCSV(series));
+    download('w8-csv','w8-angles',() => anglesCSV(series));
+    window.addEventListener('beforeprint',preparePrint);
+    window.addEventListener('afterprint',() => $('print-joints').replaceChildren());
+    $('w8-pdf').addEventListener('click',() => { if (report) window.print(); });
+    window.ReverseFlyW8 = Object.freeze({renderReport});
     render(null);
 })();

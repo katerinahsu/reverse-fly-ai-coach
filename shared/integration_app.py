@@ -77,6 +77,12 @@ async def vision_request(request, path):
 
     # Keep the stateful camera serial, independent of video processing.
     video = path == "/api/analyze-video"
+    if video:
+        # Only one explicit opt-in may create a history record.
+        values = request.query_params.getlist("save")
+        if values and values not in (["true"], ["false"]):
+            raise HTTPException(422, "save 只能指定一次，且必須是 true 或 false")
+        save_video = values == ["true"]
     limit = (101 if video else 2) * 1024 * 1024
     body = bytearray()
     async for chunk in request.stream():
@@ -107,9 +113,12 @@ async def vision_request(request, path):
                 data=bytes(body), headers=headers)
             if result.status_code == 200 and video:
                 data = result.get_json()
-                if data["total_reps"]:
-                    data["session_id"] = reports.save(uid, token, "video", plan, data)
+                sid = None
+                if (save_video and data["readable_frames"] > 0
+                        and data["total_reps"] == len(data["reps"]) > 0):
+                    sid = reports.save(uid, token, "video", plan, data)
                 data.pop("samples")
+                data.update(saved=sid is not None, session_id=sid)
                 return JSONResponse(data)
             if result.status_code == 200 and path == "/api/analyze":
                 data = result.get_json()
