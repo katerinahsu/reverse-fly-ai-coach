@@ -247,15 +247,15 @@ progress::-moz-progress-bar {
     flex-shrink: 0;
 }
 
-.correct {
+.legend-dot.correct {
     background: var(--green);
 }
 
-.incorrect {
+.legend-dot.incorrect {
     background: var(--pink);
 }
 
-.unreadable {
+.legend-dot.unreadable {
     background: #E6E1DD;
 }
 

@@ -17,6 +17,11 @@
             advice: "在舒適且無痛的範圍內，緩慢增加手臂抬舉幅度。"
         },
 
+        over_raise: {
+            title: "水平外展超過上限",
+            advice: "請對照本次訓練的水平外展評分範圍。"
+        },
+
         unstable_torso: {
             title: "軀幹不穩定",
             advice: "保持上半身前傾姿勢穩定，避免借助身體晃動抬起手臂。"
@@ -48,6 +53,7 @@
     // ==============================
 
     function formatTime(seconds) {
+        if (!Number.isFinite(seconds)) return '—';
 
         const minutes = Math.floor(seconds / 60);
 
@@ -325,23 +331,21 @@
 
 
         const weight = result.dumbbell_weight_kg;
-        const kg = v => `${Math.round(v * 10) / 10} kg`;
+        const kg = v => !Number.isFinite(v) ? "--" : `${Math.round(v * 10) / 10} kg`;
         setText("summary-weight", weight === null ? "--" : kg(weight));
-        setText("summary-volume", weight === null ? "--" : kg(weight * 2 * result.total_reps));
+        setText("summary-volume", result.session_id ? kg(result.training_volume_kg)
+            : weight === null ? "--" : kg(weight * 2 * result.total_reps));
         setText("result-source", result.session_id
-            ? (result.source === 'live' ? '即時訓練' : '錄影分析') + ' · ' + result.training_date + ' · 已儲存至歷史紀錄'
+            ? (result.source === 'live' ? '即時訓練' : result.source === 'video' ? '錄影分析' : '歷史訓練') + ' · ' + result.training_date + ' · 已儲存至歷史紀錄'
             : '本機成果預覽');
         if (result.session_id) {
-            $('attempts').hidden = false;
+            $('attempts').hidden = !result.reps?.length;
             const rules = result.thresholds;
-            setText('saved-criteria', rules.exercise === 'bent_over_reverse_fly'
+            setText('saved-criteria', !rules ? '歷史評分門檻未知。' : rules.exercise === 'bent_over_reverse_fly'
                 ? `站姿俯身 · 手肘 ${rules.elbow_min}–${rules.elbow_max}° · 水平外展 ${rules.lift_min}–${rules.rules.upper_arm.max}° · 理想率 ${result.ideal_rate == null ? '—' : result.ideal_rate+'%'}`
                 : `本次評分使用雙側手肘內夾角 ${rules.elbow_min}–${rules.elbow_max}°，雙側上臂外展投影角至少 ${rules.lift_min}°。`);
-            const angle = n => n == null ? '—' : n.toFixed(2)+'°';
+            const angle = n => !Number.isFinite(n) ? '—' : n.toFixed(2)+'°';
             const q = result.quality_index;
-            const csv = document.createElement("a");
-            csv.href = "/api/history/" + result.session_id + "/reps.csv";
-            csv.textContent = "下載逐下評分 CSV";
             if (result.has_motion) {
                 const link = document.createElement("a");
                 link.href = "/motion?id=" + result.session_id;
@@ -349,7 +353,6 @@
                 link.style.cssText="display:block;width:fit-content;background:#103f53;color:white;border-radius:14px;padding:14px 20px;margin:12px 0";
                 $("attempt-list").append(link);
             }
-            $("attempt-list").append(csv);
             if (q) {
                 const names = {hinge:'髖穩定',pause:'頂點停頓',lowering:'下放',elbow:'手肘控制',upper_arm:'幅度',symmetry:'對稱',torso:'軀幹穩定',velocity:'速度一致性',consistency:'幅度一致性',wavelet:'頻譜相似度'};
                 const box = document.createElement('p');
@@ -358,23 +361,27 @@
                     Object.entries(q.components).map(([k,v]) => names[k] + ' ' + (v ?? '資料不足')).join(' · ');
                 $('attempt-list').append(box);
             }
-            for (const rep of result.reps) {
+            for (const rep of result.reps ?? []) {
                 const line = document.createElement('article');
                 line.className = 'attempt ' + rep.status;
                 const title = document.createElement('strong');
                 const verdict = rep.grade ?? {correct:'合格', incorrect:'未達標', unreadable:'無法評估'}[rep.status];
-                title.textContent = '第 '+rep.set_number+' 組 · 累計第 '+rep.rep+' 下 · '+verdict+(rep.rep_score == null ? '' : ' · '+rep.rep_score+' 分');
+                title.textContent = '第 '+(rep.set_number ?? '—')+' 組 · 累計第 '+(rep.rep ?? '—')+' 下 · '+(verdict ?? '未知')+(rep.rep_score == null ? '' : ' · '+rep.rep_score+' 分');
                 const angles = document.createElement('p');
-                angles.textContent = '手肘（左／右） '+angle(rep.left.elbow)+' ／ '+angle(rep.right.elbow)+
-                    '　幅度（左／右） '+angle(rep.left.lift)+' ／ '+angle(rep.right.lift);
+                const label = {
+                    torso_transverse_horizontal_abduction_atan2: '頂點水平外展',
+                    shoulder_axis_outward_projection_asin: '頂點肩軸投影'
+                }[rep.peak_angle_definition] ?? '頂點角度（公式未知）';
+                angles.textContent = '手肘（左／右） '+angle(rep.left?.elbow)+' ／ '+angle(rep.right?.elbow)+
+                    '　'+label+'（左／右） '+angle(rep.left?.lift)+' ／ '+angle(rep.right?.lift);
                 const why = document.createElement('p');
-                why.textContent = [rep.levels, ...rep.notes].filter(Boolean).join(' · ');
+                why.textContent = [rep.levels, ...(rep.errors ?? []), ...(rep.notes ?? [])].filter(Boolean).join('、');
                 line.append(title,angles,why);
                 $('attempt-list').append(line);
             }
         }
         if (!result.target_sets || !result.target_reps) {
-            setText('summary-title','本次錄影分析');
+            setText('summary-title', result.source === 'video' ? '本次錄影分析' : '訓練摘要');
             setText('completed-sets',result.completed_sets+' 組');
             setText('total-reps', result.total_reps+' 下');
             setText('training-time',formatTime(result.training_seconds));
@@ -794,8 +801,9 @@
         window.addEventListener('DOMContentLoaded', async () => {
             try {
                 const result = await API.request('/api/history/' + sid);
+                if (result.session_id !== Number(sid)) throw new Error('紀錄編號不符');
                 displayResult(result);
-                window.ReverseFlyW8.render(result.analysis);
+                window.ReverseFlyW8.renderReport(result);
             } catch (error) {
                 setText('result-source','報告載入失敗，' + error.message);
             }

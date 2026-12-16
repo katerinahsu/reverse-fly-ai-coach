@@ -49,17 +49,33 @@ def scalogram(samples):
                 power=np.where(np.isfinite(power), power.round(6), None).tolist())
 
 
-def features(rows):
+# Persist this identifier with the samples, independently of the wire schema.
+ANALYSIS_VERSION = 'shoulder-axis-lift-v1'
+COUNT_ANGLE = 'shoulder_axis_outward_projection_asin'
+HORIZONTAL_ANGLE = 'torso_transverse_horizontal_abduction_atan2'
+
+
+def features(rows, analysis_version='unknown'):
+    known = analysis_version == ANALYSIS_VERSION
+    coordinates = '3d' if known else 'unknown'
+    definitions = {
+        'lift': COUNT_ANGLE,
+        'elbow': 'shoulder_elbow_wrist_interior_angle',
+    } if known else {'lift': 'unknown', 'elbow': 'unknown'}
     series = []
     for key in ('left_elbow', 'right_elbow', 'left_lift', 'right_lift'):
+        # Some unversioned payloads have only the older field names.
+        alias = key.replace('_lift', '_arm_raise')
+        if not known and key != alias and not any(key in row for row in rows):
+            key = alias
         samples, values, speeds = [], [], []
         previous = None
         for row in rows:
-            t, seg, angle = row['t'], row['segment'], row[key]
+            t, seg, angle = row['t'], row['segment'], row.get(key)
             v = None
             if angle is not None:
                 values.append(angle)
-                if previous and previous['segment'] == seg and previous[key] is not None:
+                if previous and previous['segment'] == seg and previous.get(key) is not None:
                     v = (angle-previous[key])/(t-previous['t'])
                     speeds.append(abs(v))
             samples.append(dict(time_s=t, segment_id=seg, angle_deg=angle, velocity_deg_s=v))
@@ -74,6 +90,11 @@ def features(rows):
                      n_valid_velocities=len(speeds),
                      mean_abs_angular_velocity_deg_s=float(np.mean(speeds)) if speeds else None,
                      max_abs_angular_velocity_deg_s=max(speeds, default=None))
-        series.append(dict(joint=key.replace('_lift','_arm_raise'), coordinate_system='3d',
+        # 'joint' stays stable for schema 1 clients. Use source_key for exports.
+        kind = 'elbow' if key.endswith('_elbow') else 'lift'
+        series.append(dict(joint=alias, source_key=key, compatibility_alias=alias != key,
+                           angle_definition=definitions[kind], angle_unit='deg',
+                           coordinate_system=coordinates,
                            samples=samples, statistics=stats, wavelet=scalogram(samples)))
-    return dict(schema_version=1, series=series)
+    return dict(schema_version=1, analysis_version=analysis_version,
+                coordinate_system=coordinates, angle_definition=definitions, series=series)

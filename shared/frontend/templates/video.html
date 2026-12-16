@@ -11,7 +11,7 @@
 <body>
 <main class="video-container">
     <header class="video-header"><h1>影片動作分析</h1><p>Video Motion Analysis</p></header>
-    <p class="video-notice" role="status">開始分析後，影片會送到本機伺服器，處理完即刪除。回放會保存關節座標和原檔雜湊。有完成動作時，系統會將重量、角度和評分存入你的歷史紀錄。</p>
+    <p class="video-notice" role="status">開始分析後，影片會送到本機伺服器，處理完即刪除。預設僅測試。勾選儲存且有完成動作時，才會將重量、角度和評分寫入歷史紀錄。</p>
     <section class="video-card" aria-labelledby="video-select-title">
         <h2 id="video-select-title">選擇訓練影片</h2>
         <div id="video-drop" class="video-drop">
@@ -40,8 +40,9 @@
     </section>
     <section class="video-card">
         <h2>影片分析</h2>
-        <p class="video-note">3D 回放會隨紀錄保存肩、肘、腕及髖部的相對座標，不儲存原始影片。</p>
+        <p class="video-note">不儲存也能看 3D 與真人疊圖。請保留本頁直到回放開啟。勾選儲存會保留關節座標和原檔雜湊，不保存影片。</p>
         <p class="video-note" id="threshold-note">正在讀取評分門檻…</p>
+        <p class="video-note"><label><input id="video-save" type="checkbox" autocomplete="off"> 儲存至訓練紀錄（未勾選時僅測試）</label></p>
         <button class="video-primary video-full" id="analyze-video" type="button" disabled>開始分析影片</button>
         <p id="progress" role="status"></p>
     </section>
@@ -75,6 +76,6 @@
         </section>
     <a class="video-back" href="/home">← 返回首頁</a>
 </main>
-<script src="/static/js/video.js?v=sync1"></script>
+<script src="/static/js/video.js?v=reports-36g1"></script>
 </body>
 </html>

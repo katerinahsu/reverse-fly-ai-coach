@@ -4,6 +4,7 @@ from backend.quality import annotate, quality, standing, score_peak, TorsoCalibr
 from thresholds import ELBOW_MIN, ELBOW_MAX, snapshot
 from contextlib import closing
 from statistics import median
+from backend.features import ANALYSIS_VERSION, COUNT_ANGLE, HORIZONTAL_ANGLE
 from backend.analysis import (ATTEMPT_RISE, MAX_TRACKING_GAP_SECONDS, MIN_VISIBILITY,
                               TARGET_LIFT, MAX_DURATION_MS, measure_recorded_pose,
                               score_recording, iter_pose_frames)
@@ -105,6 +106,9 @@ class Workout:
         if not found:
             return
         for rep in found:
+            # Use the same nearest sample as score_peak, including its legacy fallback.
+            peak = min(self.cycle, key=lambda row: abs(row['time_seconds'] - rep['peak']))
+            rep['peak_angle_definition'] = HORIZONTAL_ANGLE if 'horizontal' in peak else COUNT_ANGLE
             score_peak(rep, self.cycle, self.target_lift)
             rep.update(rep=len(self.reps)+1, set_number=section[0])
             annotate(rep, self.cycle, self.target_lift, self.calibration, self.short_ok)
@@ -130,7 +134,8 @@ class Workout:
         counts = Counter(r['status'] for r in self.reps)
         good, bad = counts['correct'], counts['incorrect']
         ideal = sum(r["grade"]=="理想" for r in self.reps)
-        return dict(reference_axis=self.calibration.axis,scoring_version="weighted-torso-v2", ideal_reps=ideal, ideal_rate=round(100*ideal/(good+bad),1) if good+bad else None,
+        return dict(reference_axis=self.calibration.axis, analysis_version=ANALYSIS_VERSION, count_angle_definition=COUNT_ANGLE,
+                    scoring_version="weighted-torso-v2", ideal_reps=ideal, ideal_rate=round(100*ideal/(good+bad),1) if good+bad else None,
                     quality_index=quality(self.reps, self.samples, self.target_lift),
                     reps=self.reps, total_reps=len(self.reps), scored_reps=good+bad,
                     passed_reps=good, failed_reps=bad, unreadable_reps=counts['unreadable'],

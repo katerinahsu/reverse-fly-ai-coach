@@ -104,16 +104,34 @@ function actor(scene,guide){
     for(let i=idx;i<meshes.length;i++)meshes[i].visible=false;
   }};
 }
+// Only accept the file and motion from the same-origin tab that ran the analysis.
+function receivePreview(){
+  return new Promise((resolve,reject)=>{
+    const expired=()=>reject(Error('預覽已結束，請回到影片分析頁重新開啟。'));
+    if(!window.opener)return expired();
+    const timer=setTimeout(()=>{window.removeEventListener('message',receive);expired()},10000);
+    function receive(e){
+      if(e.source!==window.opener || e.origin!==location.origin ||
+         !(e.data?.file instanceof File) || !e.data?.motion?.clips?.length)return;
+      clearTimeout(timer);
+      window.removeEventListener('message',receive);
+      resolve(e.data);
+    }
+    window.addEventListener('message',receive);
+    window.opener.postMessage('source-preview',location.origin);
+  });
+}
 async function start(){
   const sid=new URLSearchParams(location.search).get('id');
   const demo=location.pathname==='/compare'?await fetch('/example.json').then(r=>r.json()):null;
-  if(!demo && !/^\d+$/.test(sid||''))throw Error('請從訓練成果開啟回放。');
-  if(!demo){ $('back').href='/summary?id='+sid;$('back').hidden=false; }
-  let data=demo?.wrong||await fetch('/api/history/'+sid+'/motion').then(r=>{
+  const preview=!demo && sid==='preview' ? await receivePreview() : null;
+  if(!demo && !preview && !/^\d+$/.test(sid||''))throw Error('請從訓練成果開啟回放。');
+  if(!demo && !preview){ $('back').href='/summary?id='+sid;$('back').hidden=false; }
+  let data=preview?.motion||demo?.wrong||await fetch('/api/history/'+sid+'/motion').then(r=>{
     if(!r.ok)throw Error('請重新登入並從自己的訓練紀錄開啟。');return r.json();
   });
   if(!data.clips.length)throw Error('這筆紀錄沒有可用的連續骨架。請使用新版重新分析並保持肩、髖、雙腕入鏡。');
-  $('source').textContent=demo?'健人訓練　/　原片同步回放':'個人訓練紀錄';
+  $('source').textContent=demo?'健人訓練　/　原片同步回放':preview?'本次預覽 · 未儲存':'個人訓練紀錄';
   $('count').textContent='可回放 '+data.clips.length+' / '+data.total+' 下';
   const canvas=$('view'),stage=$('stage');
   const gl=new T.WebGLRenderer({canvas,antialias:true,alpha:true,preserveDrawingBuffer:true});
@@ -370,7 +388,9 @@ async function start(){
     swap('wrong');openFilm('/example.mp4');
   }else{
     fill();select(0);
-    if(data.file_hash){
+    if(preview){
+      await attach(preview.file);
+    }else if(data.file_hash){
       $('picker').hidden=false;$('totals').textContent='正在回放已儲存的 3D 動作。重選同一支影片即可疊圖，原片只在瀏覽器開啟。';
       if(window.opener){
         window.addEventListener('message',e=>{if(e.origin===location.origin&&e.source===window.opener&&e.data?.file instanceof File)attach(e.data.file)});
