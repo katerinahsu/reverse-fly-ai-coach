@@ -174,6 +174,7 @@ def records(uid):
         plan = json.loads(m['plan'] or '{}') or {}
         for field in ('target_sets', 'target_reps', 'rest_seconds', 'dumbbell_weight_kg'):
             p[field] = plan.get(field)
+        p['has_motion'] = plan.get('has_motion') is True
         weight = p['dumbbell_weight_kg']
         if type(weight) not in (int, float) or not 0 <= weight <= 100:
             weight = p['dumbbell_weight_kg'] = None
@@ -268,6 +269,7 @@ def history_detail(sid,request,result):
     legacy_axis = result['analysis_version'] == ANALYSIS_VERSION and not result.get('scoring_version')
     for rep in result.get('reps', []):
         rep.setdefault('peak_angle_definition', COUNT_ANGLE if legacy_axis else 'unknown')
+    summary.pop("has_motion", None)  # Older payloads may have joints but no plan flag.
     result.update(summary)
     result['passed_reps'] = summary['correct_reps']
     result['failed_reps'] = summary['incorrect_reps']

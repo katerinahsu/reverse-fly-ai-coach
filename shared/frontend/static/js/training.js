@@ -577,6 +577,13 @@
             if (!cameraAlreadyStopped) $("stop-camera").click();
             location.assign("/summary?id=" + report.session_id);
         } catch (error) {
+            if (error.status === 409) {
+                state = "finished";
+                hasStarted = false;
+                if (!cameraAlreadyStopped) $("stop-camera").click();
+                alert(error.message);
+                return;
+            }
             state = "save_failed";
             showMessage("儲存失敗，請再次按結束訓練", error.message);
             alert(error.message + "，請再次按結束訓練");
