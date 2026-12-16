@@ -796,6 +796,17 @@
     // 7. 初始化
     // ==============================
 
+    // 找不到紀錄時只留下錯誤訊息與導覽按鈕，不顯示「訓練結束」與空白數值
+    function showMissing(message) {
+        const main = document.querySelector('.summary-container');
+        for (const section of main.children) {
+            if (!section.matches('.summary-header, #result-source, .summary-actions')) {
+                section.style.display = 'none';
+            }
+        }
+        setText('result-source', message);
+    }
+
     const sid = new URLSearchParams(location.search).get('id');
     if (sid && /^\d+$/.test(sid)) {
         window.addEventListener('DOMContentLoaded', async () => {
@@ -805,10 +816,16 @@
                 displayResult(result);
                 window.ReverseFlyW8.renderReport(result);
             } catch (error) {
-                setText('result-source','報告載入失敗，' + error.message);
+                showMissing('報告載入失敗，' + error.message + '。請從歷史訓練紀錄重新開啟。');
             }
         });
     } else {
-        displayResult(getTrainingResult());
+        const preview = getTrainingResult();
+        if (preview) {
+            displayResult(preview);
+        } else {
+            window.addEventListener('DOMContentLoaded', () =>
+                showMissing('找不到要顯示的訓練紀錄，請從歷史訓練紀錄開啟報告。'));
+        }
     }
 })();

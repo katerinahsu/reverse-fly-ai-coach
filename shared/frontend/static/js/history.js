@@ -72,6 +72,12 @@
     }
 
 
+    // 從 started_at 取出 HH:MM，用來分辨同一天的多筆紀錄
+    function timeOf(record) {
+        const match = /T(\d{2}:\d{2})/.exec(String(record?.started_at ?? ""));
+        return match ? match[1] : "";
+    }
+
     function withUnit(value, unit) {
 
         return Number.isFinite(value)
@@ -533,7 +539,8 @@
         const date = document.createElement("strong");
 
         date.textContent =
-            record.training_date.replaceAll("-", "/");
+            record.training_date.replaceAll("-", "/")
+            + (timeOf(record) ? " " + timeOf(record) : "");
 
         card.appendChild(date);
 
@@ -596,7 +603,7 @@
         const summary =
             document.createElement("summary");
 
-        summary.textContent = "查看詳情";
+        summary.textContent = "展開本次數據";
 
         const arrow =
             document.createElement("span");
@@ -675,11 +682,12 @@
         });
 
 
+        card.appendChild(details);
         if (record.source) {
             const report = document.createElement('a');
             report.href = '/summary?id=' + record.session_id;
-            report.textContent = (record.source === 'live' ? '即時訓練' : '錄影分析') + '・逐下結果與完整報告 →';
-            report.style.cssText = 'display:block;padding:12px;color:var(--green);font-weight:bold';
+            report.textContent = '開啟完整報告（' + (record.source === 'live' ? '即時訓練' : '錄影分析') + '・逐下判定）→';
+            report.style.cssText = 'display:block;padding:12px 0 0;color:var(--green);font-weight:bold';
             card.appendChild(report);
             if(record.has_motion){
                 const replay=document.createElement('a');
@@ -689,7 +697,6 @@
                 card.appendChild(replay);
             }
         }
-        card.appendChild(details);
 
         return card;
     }
@@ -732,7 +739,8 @@
 
         container.appendChild(heading);
 
-        matches.forEach(record => {
+        // 與下方歷史清單一致：由新到舊
+        matches.slice().reverse().forEach(record => {
 
             container.appendChild(
                 createRecordCard(record)
@@ -851,6 +859,13 @@
         const source = chartOnly ?? records;
         const filtered = currentRange === "all"
             ? source : source.slice(-Number(currentRange));
+
+        // 同一天有多筆時，橫軸加上時間
+        const dateCounts = {};
+        filtered.forEach(record => {
+            dateCounts[record.training_date] = (dateCounts[record.training_date] ?? 0) + 1;
+        });
+        const sameDay = record => dateCounts[record.training_date] > 1;
 
         const width = Math.max(
             560,
@@ -1139,7 +1154,8 @@
 
                 }, record.training_date
                     .slice(5)
-                    .replace("-", "/"))
+                    .replace("-", "/")
+                    + (sameDay(record) && timeOf(record) ? " " + timeOf(record) : ""))
             );
         });
 

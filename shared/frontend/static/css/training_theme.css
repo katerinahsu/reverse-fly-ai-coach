@@ -48,3 +48,10 @@ body .header .brand p { color: #53636F; }
 .training-layout .training-buttons .end-button:not(:disabled):hover { background: #F0A485; }
 .training-layout .training-buttons button:disabled, .training-layout .camera-buttons button:disabled { background: #E6E1DD; color: #53636F; border-color: #D8D4CF; opacity: .72; }
 .training-layout .training-buttons button:focus-visible, .training-layout .camera-buttons button:focus-visible { outline: 3px solid #899481; outline-offset: 2px; }
+
+/* 返回首頁連結 */
+body .header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.home-link { flex-shrink: 0; padding: 10px 16px; border: 1px solid #D8D4CF; border-radius: 12px;
+    color: #304F6D; font-weight: 700; text-decoration: none; background: #FFFFFF; }
+.home-link:hover, .home-link:focus-visible { background: #F4F1EE; }
+@media screen and (max-width: 480px) { .home-link { padding: 8px 12px; font-size: 14px; } }
