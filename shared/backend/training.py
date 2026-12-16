@@ -38,6 +38,14 @@ def measure(frame):
     row = measure_recorded_pose(frame)
     if row is not None:
         standing(frame, row, MIN_VISIBILITY)
+        # Hip-relative world coordinates only. No face, audio or source frames.
+        ids = (11,12,13,14,15,16,23,24)
+        world = frame["world_landmarks"]
+        row["joints"] = [
+            [round(world[i][a],4) for a in "xyz"]
+            if i in world and frame["landmarks"].get(i,{}).get("visibility",0)>=MIN_VISIBILITY
+            else None for i in ids
+        ]
     return row
 
 
@@ -71,6 +79,10 @@ class Workout:
             sample[side+'_lift'] = round(row[side+'_lift'],4) if row else None
             wrist_ok = row and row[side+'_wrist_visibility'] >= MIN_VISIBILITY
             sample[side+'_elbow'] = row[side+'_elbow'] if wrist_ok else None
+        if row and row.get("joints"):
+            sample["joints"] = row["joints"]
+            if "screen" in row:
+                sample["screen"] = row["screen"]
         self.samples.append(sample)
         if not row:
             self.missed += 1
@@ -118,7 +130,7 @@ class Workout:
         counts = Counter(r['status'] for r in self.reps)
         good, bad = counts['correct'], counts['incorrect']
         ideal = sum(r["grade"]=="理想" for r in self.reps)
-        return dict(scoring_version="weighted-torso-v2", ideal_reps=ideal, ideal_rate=round(100*ideal/(good+bad),1) if good+bad else None,
+        return dict(reference_axis=self.calibration.axis,scoring_version="weighted-torso-v2", ideal_reps=ideal, ideal_rate=round(100*ideal/(good+bad),1) if good+bad else None,
                     quality_index=quality(self.reps, self.samples, self.target_lift),
                     reps=self.reps, total_reps=len(self.reps), scored_reps=good+bad,
                     passed_reps=good, failed_reps=bad, unreadable_reps=counts['unreadable'],
@@ -134,8 +146,16 @@ def recording(path, *, target_lift=TARGET_LIFT):
     rows = []
     with closing(iter_pose_frames(path, max_duration_ms=MAX_DURATION_MS)) as frames:
         for frame in frames:
-            rows.append((frame["timestamp"],measure(frame)))
-    return score_rows(rows,workout)
+            row = measure(frame)
+            if row and all(row.get("joints", [])):
+                row["screen"] = [[round(frame["landmarks"][i][c], 5) for c in "xy"]
+                                 for i in (11,12,13,14,15,16,23,24)]
+            rows.append((frame["timestamp"], row))
+    result=score_rows(rows,workout)
+    import hashlib
+    with open(path,"rb") as video:
+        result["file_hash"]=hashlib.file_digest(video,"sha256").hexdigest()
+    return result
 
 
 def score_rows(rows,workout):

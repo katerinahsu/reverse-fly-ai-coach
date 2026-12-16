@@ -681,6 +681,13 @@
             report.textContent = (record.source === 'live' ? '即時訓練' : '錄影分析') + '・逐下結果與完整報告 →';
             report.style.cssText = 'display:block;padding:12px;color:var(--green);font-weight:bold';
             card.appendChild(report);
+            if(record.has_motion){
+                const replay=document.createElement('a');
+                replay.href='/motion?id='+record.session_id;
+                replay.textContent=record.source==='video'?'真人疊圖與 3D 回放 ›':'3D 回放 ›';
+                replay.style.cssText='display:inline-block;background:var(--green);color:white;padding:10px 16px;border-radius:12px;margin:6px 0 14px';
+                card.appendChild(replay);
+            }
         }
         card.appendChild(details);
 

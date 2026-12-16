@@ -49,6 +49,13 @@ def connect():
     return db
 
 
+def has_motion(result):
+    if not result.get("reference_axis"):
+        return False
+    from backend.replay import motion
+    return bool(motion(result)["clips"])
+
+
 def save(uid, token, source, plan, result):
     when = datetime.now(TAIPEI).isoformat(timespec='seconds')
     counts = Counter(r['set_number'] for r in result['reps'])
@@ -56,6 +63,7 @@ def save(uid, token, source, plan, result):
                  sum(n >= (plan.target_reps or 1) for n in counts.values()))
     duration = plan.training_seconds if source=='live' else None
     duration = duration if duration is not None else round(result['duration'])
+    result["has_motion"] = has_motion(result)
     blob = zlib.compress(json.dumps(result, allow_nan=False, separators=(',',':')).encode())
     with closing(connect()) as db, db:
         db.execute('BEGIN IMMEDIATE')
@@ -68,7 +76,7 @@ def save(uid, token, source, plan, result):
             VALUES(?,?,?,?,?,?)''', (uid,when,completed,result['total_reps'],duration,
                                      sum(len(r['errors']) for r in result['reps']))).lastrowid
         db.execute('INSERT INTO training_details VALUES(?,?,?,?,?,?)',
-                   (sid,uid,token,source,plan.model_dump_json(),blob))
+                   (sid,uid,token,source,json.dumps({**plan.model_dump(mode="json"), "has_motion":result["has_motion"]}),blob))
         for rep in result['reps']:
             rid = db.execute('''INSERT INTO exercise_reps(session_id,rep_number,is_correct,status)
                 VALUES(?,?,?,?)''', (sid,rep['rep'],int(rep['status']=='correct'),rep['status'])).lastrowid
@@ -171,13 +179,32 @@ def current_thresholds():
 
 @router.get('/api/history/{sid}')
 def detail(sid: int, request: Request):
+    result = stored_session(sid, request)
+    return history_detail(sid, request, result)
+
+
+@router.get("/api/history/{sid}/motion")
+def replay_session(sid: int, request: Request):
+    from backend.replay import motion
+    from fastapi.responses import JSONResponse
+    payload = motion(stored_session(sid,request))
+    return JSONResponse(payload, headers={"Cache-Control":"private, no-store"})
+
+
+def stored_session(sid, request):
     uid = user(request)
     with closing(connect()) as db:
         row = db.execute('''SELECT payload FROM training_details
             WHERE owner=? AND session_id=?''',(uid,sid)).fetchone()
     if not row:
         raise HTTPException(404,'沒有這筆分析紀錄')
-    result = json.loads(zlib.decompress(row[0]))
+    return json.loads(zlib.decompress(row[0]))
+
+
+def history_detail(sid,request,result):
+    uid = user(request)
+    if "has_motion" not in result:
+        result["has_motion"] = has_motion(result)
     # Reports saved before profiles existed used the original elbow interval.
     result.setdefault("thresholds", dict(elbow_min=150, elbow_max=170,
                                         lift_min=result["target_lift"]))

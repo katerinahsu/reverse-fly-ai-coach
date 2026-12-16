@@ -11,7 +11,7 @@
 <body>
 <main class="video-container">
     <header class="video-header"><h1>影片動作分析</h1><p>Video Motion Analysis</p></header>
-    <p class="video-notice" role="status">開始分析後，影片會送到本機伺服器，處理完即刪除。有完成動作時，系統會將重量、角度和評分存入你的歷史紀錄。</p>
+    <p class="video-notice" role="status">開始分析後，影片會送到本機伺服器，處理完即刪除。回放會保存關節座標和原檔雜湊。有完成動作時，系統會將重量、角度和評分存入你的歷史紀錄。</p>
     <section class="video-card" aria-labelledby="video-select-title">
         <h2 id="video-select-title">選擇訓練影片</h2>
         <div id="video-drop" class="video-drop">
@@ -27,7 +27,7 @@
             <button id="video-remove" class="video-secondary" type="button">移除影片</button>
         </div>
         <video id="video-preview" controls playsinline preload="metadata" hidden></video>
-        <p class="video-note">請固定攝影機，讓肩膀、手肘、手腕與髖部入鏡，影片首尾保留手臂放下的畫面。</p>
+        <p class="video-note">分析後可將半透明理想人偶疊在原片上。請固定攝影機，讓肩膀、手肘、手腕與髖部入鏡，影片首尾保留手臂放下的畫面。</p>
     </section>
     <section class="video-card" aria-labelledby="video-info-title">
         <h2 id="video-info-title">訓練資訊（選填）</h2>
@@ -40,6 +40,7 @@
     </section>
     <section class="video-card">
         <h2>影片分析</h2>
+        <p class="video-note">3D 回放會隨紀錄保存肩、肘、腕及髖部的相對座標，不儲存原始影片。</p>
         <p class="video-note" id="threshold-note">正在讀取評分門檻…</p>
         <button class="video-primary video-full" id="analyze-video" type="button" disabled>開始分析影片</button>
         <p id="progress" role="status"></p>
@@ -52,6 +53,7 @@
                 </div>
                 <strong id="pass-rate"></strong>
             </div>
+            <button type="button" class="video-primary" style="margin-top:16px" id="watch-sync" hidden>查看真人疊圖與 3D 回放 ›</button>
             <a class="video-back" id="open-report" hidden>查看完整報告・角速度與小波分析 →</a>
             <p id="empty-results" hidden></p>
             <div id="rep-table-container" class="video-table-wrapper">
@@ -73,6 +75,6 @@
         </section>
     <a class="video-back" href="/home">← 返回首頁</a>
 </main>
-<script src="/static/js/video.js?v=torso-v2"></script>
+<script src="/static/js/video.js?v=sync1"></script>
 </body>
 </html>

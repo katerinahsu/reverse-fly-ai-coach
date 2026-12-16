@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>動作回放｜俯身飛鳥 AI 教練</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#09111c;color:#eef5ff;font:15px/1.5 -apple-system,BlinkMacSystemFont,"PingFang TC",sans-serif;font-variant-numeric:tabular-nums;--line:#263549;--mint:#67efd0;--muted:#98adc4;--blue:#6bb7ff;--red:#ff8379}
+main{width:min(1290px,95%);margin:0 auto;padding:23px 0}
+header,.row,.spread,nav,.tools,.buttons{display:flex;align-items:center;gap:10px}.spread,header{justify-content:space-between}
+header{border-bottom:1px solid var(--line);padding-bottom:16px}
+.brand{font-weight:700;font-size:17px}.brand svg{height:30px;width:38px}small,.sub,footer{color:var(--muted);font-size:13px}h1{font-size:clamp(21px,2.4vw,32px);margin:0;letter-spacing:.03em}
+.title{margin:20px 0 17px}.eyebrow{color:var(--mint);font-size:11px;font-weight:700;letter-spacing:.15em}
+button,a,select{color:inherit;border:1px solid var(--line);background:#172438;border-radius:9px;font:inherit;font-size:14px;padding:8px 14px;cursor:pointer;white-space:nowrap;text-decoration:none}
+button:hover,a:hover{border-color:var(--mint)}button.active{color:#091927;background:var(--mint);font-weight:700}
+nav{padding:4px;background:#111d2d;border-radius:12px;gap:3px}nav button{border:0;background:none;color:#b9cbde}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 315px;gap:16px}
+.panel,aside{border:1px solid var(--line);border-radius:18px;background:#101c2b;overflow:hidden}
+#stage{position:relative;background:radial-gradient(ellipse at 50% 53%,#243951,#101c2d 75%);height:clamp(385px,48vh,565px)}
+canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none}canvas:active{cursor:grabbing}
+.legend,.hint,.divide{position:absolute;pointer-events:none}
+.legend{inset:17px 0 auto;display:flex;justify-content:space-around;align-items:center;font-weight:600;font-size:14px}
+.legend span{display:flex;gap:8px;align-items:center}
+.legend span:before,.dot{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:currentColor}
+.me{color:var(--blue)}.ref{color:var(--mint)}.bad{color:var(--red)}.warn{color:#ffca76}
+.hint{bottom:12px;left:16px;right:16px;text-align:center;color:#aac1da;font-size:12px}
+.divide{width:1px;left:50%;top:14%;bottom:13%;background:linear-gradient(transparent,#58708c,transparent)}
+.overlay .legend{justify-content:center;gap:28px}.overlay .divide{display:none}
+.controls{padding:16px 18px;border-top:1px solid var(--line)}
+input{accent-color:var(--mint);cursor:pointer;min-width:0;margin:0}
+#seek{width:100%}.time{font:13px ui-monospace,monospace;color:#bcd1e6;white-space:nowrap}
+.tools{flex-wrap:wrap;justify-content:space-between;margin-top:15px}.buttons{gap:6px;flex-wrap:wrap}.tools button,.tools select{padding:7px 11px;font-size:13px}#play{background:var(--mint);color:#081924;font-weight:bold;min-width:77px}
+aside{padding:20px}h2{margin:0;font-size:19px}#verdict{padding:4px 12px;border-radius:8px;background:#ffffff0c;font-weight:700}
+.score{font-size:40px;line-height:1.2;font-weight:650;letter-spacing:-1px}.metric{margin:16px 0 8px}.stat{padding:11px 0;border-bottom:1px solid var(--line);font-size:14px}.stat strong{font-size:17px}
+.note{background:#1e2b3c;border-radius:10px;padding:13px;margin-top:15px;font-size:14px;line-height:1.65}#advice{margin:6px 0 0;color:#d0deef}
+#reps{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0 18px;max-height:220px;overflow:auto}
+#reps button{background:#101c2b;text-align:left;padding:12px 16px;border-radius:13px}#reps button[aria-pressed=true]{border-color:var(--mint);background:#153039}
+#reps b{font-size:20px}#reps .spread+div{margin-top:5px}.foot{margin-top:19px}
+#opacity{width:82px}label{display:flex;align-items:center;gap:6px;font-size:13px;color:#bad0e4}
+[hidden]{display:none!important}footer{line-height:1.8;margin-bottom:14px}#error{color:#ffbf9b}
+@media(max-width:950px){.layout{grid-template-columns:1fr}#stage{height:49vw;min-height:325px}aside{padding:15px}#reps{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:620px){.title{flex-wrap:wrap}main{padding-top:12px}.brand{font-size:14px}.brand svg{width:26px}.legend{font-size:12px}.hint{font-size:11px}header small{display:none}#stage{height:340px}.controls{padding:12px}#reps{grid-template-columns:repeat(2,1fr)}.tools button{padding:7px 9px}.row{gap:6px}.overlay .legend{gap:12px}}
+#pair{display:flex;align-items:stretch}#stage,#movie{flex:1;min-width:0}#movie{background:#080f17;position:relative;display:flex;align-items:center;border-right:1px solid var(--line)}
+#movie video{position:absolute;top:0;left:0;object-fit:contain;width:100%;height:100%}
+#movie strong,#stamp{position:absolute;z-index:1;background:#0b182cd9;border-radius:8px;padding:5px 10px;font-size:13px;pointer-events:none}
+#movie strong{top:12px;left:12px}#stamp{bottom:11px;right:12px;color:var(--mint);font:13px ui-monospace,monospace}
+#rail{margin-bottom:14px;flex-wrap:wrap}#swap{display:flex;gap:6px}#pair.linked .divide,#pair.linked .ref{display:none}
+.linked #stage{height:clamp(322px,34vw,465px)}.linked .hint{font-size:11px}
+#picker{border:1px solid #415a73;border-radius:8px;padding:8px;cursor:pointer}
+#message{color:#ffd19a;font-size:13px}#totals{color:var(--muted);font-size:14px}
+nav{flex-wrap:wrap}.title{flex-wrap:wrap}
+@media(max-width:740px){#pair{flex-direction:column}#movie{flex:auto;aspect-ratio:16/9}#stage{flex:auto}.linked #stage{height:260px}.title button{padding:8px 10px}.title{margin:12px 0}.legend{inset:8px 0 auto}.hint{bottom:5px}}
+
+#pair.ghost{display:block;position:relative;aspect-ratio:var(--ratio,16/9);max-height:65vh;background:#080f17}
+#pair.ghost #movie,#pair.ghost #stage{position:absolute;inset:0;width:100%;height:100%;min-height:0;background:none;aspect-ratio:auto;border:none}
+.ghost #stage{pointer-events:none}.ghost :is(.hint,.legend,.divide){display:none}
+.ghost #badge{color:var(--mint);font-size:clamp(10px,1.2vw,14px)}
+#fade{white-space:nowrap}#opacity{width:110px}
+@media(max-width:540px){nav{display:grid;grid-template-columns:1fr 1fr;width:100%}#movie #badge{top:4px;left:4px;padding:3px 6px}}
+
+body{background:#f8f7f5;color:#24384a;--muted:#53636f}
+header{border-color:#d8d4cf;flex-wrap:wrap;justify-content:flex-start;gap:8px}
+header .brand{margin-right:auto;color:#304f6d}header svg{stroke:#304f6d}
+header a,#picker{background:white;color:#304f6d;border:1px solid #c8d1d6;cursor:pointer;padding:7px 12px;border-radius:10px;font-weight:600}
+#picker{background:#ffe1a0}#rail,#rail #totals,#error,#message,.eyebrow{color:#304f6d}
+nav,.panel,#reps button,#swap button{color:#eef5ff;--muted:#aec2da}
+#swap button.active{color:#091927}
+aside{background:white;border-color:#d8d4cf;--line:#dee5e9;--mint:#08765e;--blue:#265e95;--red:#af3929}
+aside .warn{color:#935100}aside .note{background:#e2f3fd}aside #advice{color:#24384a}
+#reps button[aria-pressed=true]{box-shadow:0 0 0 2px #13826c}
+@media(max-width:720px){header .brand{flex-basis:100%}header a{font-size:12px;padding:6px 9px}}
+</style>
+<main>
+<header><div class="brand row"><svg viewBox="0 0 40 32" fill="none" stroke="#67efd0" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l9 4 8 17 8-17 9-4M6 15l6 3 3 7m19-10-6 3-3 7"/><circle cx="20" cy="7" r="3"/></svg>俯身飛鳥 AI 教練</div><small id="source">個人動作分析</small><a href="/home">首頁</a><a href="/video">上傳影片</a><a href="/history">歷史紀錄</a><a id="back" hidden>返回成果</a></header>
+<div class="spread title"><div><div class="eyebrow">MOTION REVIEW　/　SYNC</div><h1>站姿俯身反向飛鳥</h1></div><nav><button id="ghost">真人疊圖</button><button id="sync">原片對照</button><button id="split" class="active">3D 並排</button><button id="overlay">3D 重疊</button></nav></div>
+<p id="error" role="status">正在建立 3D 模型…</p>
+<section id="workspace" hidden>
+<div class="spread" id="rail"><div id="swap" hidden><button id="right">正確示範</button><button id="wrong">錯誤示範</button></div><span id="totals"></span><label id="picker" hidden>選取原片開啟疊圖<input hidden id="file" type="file" accept="video/*"></label><span id="message" hidden role="status"></span></div>
+<div class="layout">
+<div class="panel">
+<div id="pair"><div id="movie" hidden><strong id="badge">原始影片</strong><video id="film" muted playsinline preload="metadata"></video><span id="stamp"></span></div>
+<div id="stage">
+<canvas id="view" aria-label="立體人偶動作回放"></canvas>
+<div class="legend"><span class="me">實測動作</span><span class="ref">參考動作</span></div><div class="divide"></div>
+<div class="hint">拖曳旋轉　·　紅色未達標　·　橙色有疑慮</div></div>
+</div><div class="controls"><div class="row"><small style="white-space:nowrap" id="phase"></small><span class="time" id="now"></span><input type="range" id="seek" aria-label="動作時間" min="0" step="0.001"><span id="duration" class="time"></span></div>
+<div class="tools"><div class="buttons"><button id="play">▶ 播放</button><button id="prev" aria-label="上一幀">−1 幀</button><button id="next" aria-label="下一幀">+1 幀</button><button id="peak">看頂點</button><button id="sway">看偏移</button><select aria-label="播放速度" id="rate"><option value=".25">0.25×</option><option value=".5" selected>0.5×</option><option value="1">1×</option></select></div>
+<label id="fade" hidden>透明度<input id="opacity" type="range" min="0" max="100" value="42"></label>
+<div id="angles" class="buttons"><button id="front">正面</button><button id="side">側面</button><button id="rear">背面</button><button id="reset">重設</button></div></div>
+</div></div>
+<aside><div class="spread"><h2 id="number"></h2><span id="verdict"></span></div>
+<div class="metric"><small>手臂加權分數</small><div><span class="score" id="score"></span> <small>/ 100</small></div></div>
+<div class="spread stat"><span>軀幹偏移 P95</span><strong id="torso"></strong></div>
+<div class="spread stat"><span id="limit">連續超標</span><strong id="hold"></strong></div>
+<div class="spread stat"><span>左／右肘內角</span><strong id="elbows"></strong></div>
+<div class="spread stat"><span>左／右水平外展</span><strong id="arms"></strong></div>
+<div class="note"><b id="reason"></b><p id="advice"></p></div>
+<p class="sub" id="mode"></p>
+</aside></div>
+<div class="spread foot"><h2>逐下回放</h2><small id="count"></small></div>
+<div id="reps"></div>
+<footer>真人疊圖以髖部定位，綠色為理想上半身，藍點為實測肘腕。視角、遮擋及節奏會影響對位，畫面差距不直接計分。原片對照以影片時間同步，單下循環播放。藍色人偶依肩、肘、腕與髖的 3D 座標重建，頭部及固定站姿為示意。綠色人偶依身體比例、校正軸線與關節門檻生成，僅供動作比較。分數與顏色代表整下判定，不隨播放時間變動。</footer>
+</section></main>
+<script type="module" src="/static/js/motion.js"></script></html>

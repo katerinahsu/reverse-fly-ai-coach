@@ -183,6 +183,32 @@
 
         <!-- 功能選單 -->
 
+        <section id="review-hub" aria-label="動作回放" hidden>
+          <div><b>3D 動作回放</b><p id="review-intro">先看正確與錯誤示範，再上傳自己的影片對照。</p></div>
+          <a href="/compare" id="lesson" hidden>正誤示範 ›</a>
+          <a id="recent-motion" hidden>回放最近一次 ›</a>
+        </section>
+        <style>
+        #review-hub:not([hidden]){display:flex;align-items:center;flex-wrap:wrap;background:#304f6d;color:white;gap:12px;padding:17px 24px;border-radius:18px;margin:0 0 20px}
+        #review-hub div{flex:1 1 250px}#review-hub b{font-size:19px}#review-hub p{font-size:14px;color:#e2f3fd}
+        #review-hub a{padding:9px 15px;border-radius:10px;font-weight:650;border:1px solid #c5d6df}
+        #recent-motion,#review-hub a:hover{background:#ffe1a0;color:#243e56;border-color:#ffe1a0}
+        </style>
+        <script>
+        (async()=>{
+          const hub=document.getElementById('review-hub');
+          const read=path=>fetch(path,{cache:'no-store'}).then(r=>r.ok?r.json():{}).catch(()=>({}));
+          const [demo,history]=await Promise.all([read('/api/teaching'),read('/api/history')]);
+          const recent=history.records?.filter(r=>r.has_motion).at(-1);
+          document.getElementById('lesson').hidden=!demo.available;
+          if(recent){
+            const link=document.getElementById('recent-motion');
+            link.hidden=false; link.href='/motion?id='+recent.session_id;
+            document.getElementById('review-intro').textContent=recent.training_date+'　'+(recent.source==='video'?'錄影分析':'即時訓練')+' · '+recent.total_reps+' 下';
+          }
+          hub.hidden=!recent&&!demo.available;
+        })()
+        </script>
         <nav class="menu-list">
 
             <a class="menu-card training-menu"
@@ -215,7 +241,7 @@
                 </svg>
                 <div class="menu-content">
                     <h2>上傳影片</h2>
-                    <p>上傳健身影片進行飛鳥動作分析</p>
+                    <p>逐下評分，疊上理想 3D 人偶比較動作</p>
                     <span class="menu-cta">上傳分析 ›</span>
                 </div>
                 <span class="menu-arrow">›</span>

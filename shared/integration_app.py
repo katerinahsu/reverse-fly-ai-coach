@@ -1,4 +1,5 @@
 
+import os
 from pathlib import Path
 from uuid import UUID, uuid4
 from pydantic import ValidationError
@@ -65,6 +66,7 @@ PROTECTED_PAGES = {
     "history",
     "errors",
     "summary",
+    "motion",
     "video"
 }
 
@@ -168,9 +170,26 @@ async def vision_api(action: str, request: Request):
         f"/api/{action}"
     )
 
+# Optional teaching media stays outside the static mount.
+folder = Path(os.getenv("FLY_DEMO_DIR") or BASE_DIR / "teaching")
+teaching = {name: folder / name for name in ("example.json", "example.mp4")}
+if not all(p.is_file() for p in teaching.values()):
+    teaching.clear()
+
+@app.get("/api/teaching")
+def teaching_status(request: Request):
+    reports.user(request)
+    return {"available":bool(teaching)}
+
 @app.get("/{page}", include_in_schema=False)
 async def frontend_page(page: str, request: Request):
 
+    if page in teaching or (page == "compare" and teaching):
+        if not request.session.get("user_id"):
+            return RedirectResponse("/login", status_code=303)
+        path = teaching.get(page, FRONTEND_DIR/"templates/motion.html")
+        return FileResponse(path,headers={"Cache-Control":"private, no-store",
+                                         "Cross-Origin-Resource-Policy":"same-origin"})
     if page not in PUBLIC_PAGES | PROTECTED_PAGES:
         raise HTTPException(status_code=404)
 

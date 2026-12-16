@@ -342,6 +342,13 @@
             const csv = document.createElement("a");
             csv.href = "/api/history/" + result.session_id + "/reps.csv";
             csv.textContent = "下載逐下評分 CSV";
+            if (result.has_motion) {
+                const link = document.createElement("a");
+                link.href = "/motion?id=" + result.session_id;
+                link.textContent = result.file_hash ? "真人疊圖與 3D 回放 ›" : "3D 動作回放 ›";
+                link.style.cssText="display:block;width:fit-content;background:#103f53;color:white;border-radius:14px;padding:14px 20px;margin:12px 0";
+                $("attempt-list").append(link);
+            }
             $("attempt-list").append(csv);
             if (q) {
                 const names = {hinge:'髖穩定',pause:'頂點停頓',lowering:'下放',elbow:'手肘控制',upper_arm:'幅度',symmetry:'對稱',torso:'軀幹穩定',velocity:'速度一致性',consistency:'幅度一致性',wavelet:'頻譜相似度'};

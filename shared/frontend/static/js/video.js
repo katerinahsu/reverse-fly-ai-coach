@@ -12,14 +12,19 @@
         if (!r.ok) throw new Error();
         return r.json();
     }).then(showCriteria).catch(() => {note.textContent = '無法讀取評分門檻，請重新整理。';});
-    let uploadId;
+    let uploadId, viewer, report;
+    $('watch-sync').onclick=()=>{viewer=window.open('/motion?id='+report,'_blank')};
+    window.addEventListener('message',e=>{
+        if(e.origin===location.origin && viewer && e.source===viewer && e.data==='source-'+report && activeFile)
+            viewer.postMessage({file:activeFile},location.origin);
+    });
     let objectURL = null, activeFile = null;
     function message(text, error = false) {
         status.textContent = text;
         status.dataset.error = String(error);
     }
     function clear() {
-        activeFile = null;
+        report = viewer = activeFile = null;
         results.hidden = true;
         ['video-sets','video-reps','video-weight'].forEach(id => $(id).disabled = false);
         submit.disabled = true;
@@ -162,6 +167,8 @@
             if (!response.ok) throw new Error(data.error || data.detail || '分析失敗');
             showCriteria(data.thresholds);
             renderResults(data);
+            report=data.session_id;
+            $('watch-sync').hidden=!report || !data.has_motion;
             $('open-report').hidden = !data.session_id;
             if (data.session_id) $('open-report').href='/summary?id='+data.session_id;
             const weight = $('video-weight').value;
