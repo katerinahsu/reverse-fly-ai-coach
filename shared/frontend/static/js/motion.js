@@ -224,6 +224,32 @@ async function start(){
     $('badge').textContent=on?'綠色人偶 · 理想動作　藍點 · 實測肘腕':'原始影片';
     background(!on);
   }
+  // Fit both poses over the whole repetition to avoid zoom changes during playback.
+  let framing;
+  function frameClip(){
+    if(framing?.clip===r && framing.yaw===yaw && framing.pitch===pitch)return framing;
+    const right=V(Math.cos(yaw),0,-Math.sin(yaw));
+    const up=V(-Math.sin(yaw)*Math.sin(pitch),Math.cos(pitch),-Math.cos(yaw)*Math.sin(pitch));
+    let low=Infinity,high=-Infinity,halfWidth=0;
+    function include(point,radius){
+      const y=point.dot(up);
+      low=Math.min(low,y-radius); high=Math.max(high,y+radius);
+      halfWidth=Math.max(halfWidth,Math.abs(point.dot(right))+radius);
+    }
+    for(const sign of [-1,1]){
+      include(V(sign*.168,-.76,.08),.14);
+      include(V(sign*.15,-.34,.15),.10);
+    }
+    for(const frame of r.frames)for(const pose of [frame[1],frame[2]]){
+      const j=pose.map(v=>V(...v));
+      j.forEach((point,i)=>include(point,(i===4 || i===5) ? .19 : .10));
+      const shoulders=mid(j[0],j[1]);
+      include(shift(shoulders,dir(mid(j[6],j[7]),shoulders),.162),.14);
+    }
+    const center=up.multiplyScalar((high+low)/2+.025);
+    framing={clip:r,yaw,pitch,center,height:high-low,width:2*halfWidth};
+    return framing;
+  }
   function render(){
     const W=stage.clientWidth,H=stage.clientHeight;
     if(!r||!W||!H)return;
@@ -238,9 +264,11 @@ async function start(){
     }else{
     a.draw(joints(1),r);b.draw(joints(2),r);
     b.opacity(overlay?1-$('opacity').value/100:1);
-    const w=overlay||linked?W:Math.floor(W/2),height=Math.max(overlay?1.48:1.62,1.74*H/w)/zoom;
+    const w=overlay||linked?W:Math.floor(W/2);
+    const bounds=frameClip();
+    const height=Math.max(bounds.height/.80,bounds.width*H/(w*.94))/zoom;
     cam.top=height/2;cam.bottom=-cam.top;cam.right=height*w/H/2;cam.left=-cam.right;
-    const center=V(0,-.235,.24);
+    const center=bounds.center;
     cam.position.copy(center).add(V(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(4));
     cam.lookAt(center);cam.updateProjectionMatrix();
     gl.setScissorTest(false);gl.clear();gl.setScissorTest(true);
@@ -285,6 +313,8 @@ async function start(){
     $('number').textContent='第 '+r.n+' 下';
     $('verdict').textContent=r.grade;$('verdict').className=gradeClass(r.grade);
     $('score').textContent=r.score.toFixed(2);
+    $('levels').textContent='左／右肘　'+r.left.grade+'／'+r.right.grade;
+    $('lifts').textContent='左／右上臂　'+r.left.lift_grade+'／'+r.right.lift_grade;
     $('torso').textContent=r.torso==null?'—':r.torso+'°';$('torso').className=gradeClass(r.torsoGrade);
     const rule=data.rules.torso;
     $('limit').textContent='連續超過 '+(rule.max+rule.review_margin)+'°';
