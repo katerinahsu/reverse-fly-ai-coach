@@ -1,5 +1,6 @@
 
 import sqlite3
+from contextlib import closing
 from datetime import datetime
 
 from database.workout_repository import (
@@ -36,7 +37,7 @@ save_rep_result(
 )
 
 # 查詢資料庫，確認三種狀態都成功儲存
-with sqlite3.connect(DB_PATH) as conn:
+with closing(sqlite3.connect(DB_PATH)) as conn, conn:
     results = conn.execute("""
         SELECT rep_number, status
         FROM exercise_reps

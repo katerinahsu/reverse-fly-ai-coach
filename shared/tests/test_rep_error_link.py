@@ -1,5 +1,6 @@
 
 import sqlite3
+from contextlib import closing
 from datetime import datetime
 
 from database.workout_repository import (
@@ -33,7 +34,7 @@ save_rep_result(
 )
 
 # 查詢每筆錯誤對應的動作編號
-with sqlite3.connect(DB_PATH) as conn:
+with closing(sqlite3.connect(DB_PATH)) as conn, conn:
     results = conn.execute("""
         SELECT
             r.rep_number,

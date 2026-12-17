@@ -3,9 +3,11 @@
 import sqlite3
 from contextlib import closing
 from datetime import datetime
-from pathlib import Path
 
-DB_PATH = Path(__file__).resolve().parent / "workout.db"
+if __package__:
+    from .paths import DB_PATH
+else:
+    from paths import DB_PATH
 
 
 def _ensure_database():

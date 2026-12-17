@@ -1,5 +1,6 @@
 
 import sqlite3
+from contextlib import closing
 from datetime import datetime
 
 from analysis.rep_error_tracker import RepErrorTracker
@@ -47,7 +48,7 @@ for result in [result1, result2, result3]:
 rate_result = get_session_error_rate(session_id)
 
 # 查詢錯誤事件總數
-with sqlite3.connect(DB_PATH) as conn:
+with closing(sqlite3.connect(DB_PATH)) as conn, conn:
     error_count = conn.execute("""
         SELECT error_count
         FROM workout_sessions

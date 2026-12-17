@@ -6,13 +6,18 @@ from tempfile import TemporaryDirectory
 os.environ.setdefault("MPLBACKEND", "Agg")
 os.environ.setdefault("SESSION_SECRET", "pytest-local-only")
 
+# Override even an inherited production path before importing any database code.
+_tmp = TemporaryDirectory()
+_test_db = Path(_tmp.name).resolve() / "test.db"
+os.environ["DATABASE_PATH"] = str(_test_db)
+
 from database import workout_repository as repo
 from database.init_db import init_database
 from database.migrate_add_user_auth import migrate_user_auth
 import pytest
 
-_tmp = TemporaryDirectory()
-repo.DB_PATH = Path(_tmp.name) / "test.db"
+if repo.DB_PATH != _test_db:
+    raise RuntimeError("測試中止：資料庫模組已載入其他路徑")
 init_database(repo.DB_PATH)
 migrate_user_auth(repo.DB_PATH)
 

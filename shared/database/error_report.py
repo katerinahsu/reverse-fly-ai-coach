@@ -1,5 +1,6 @@
 
 import sqlite3
+from contextlib import closing
 from analysis.exercise_feedback import get_error_feedback
 
 from database.workout_repository import (
@@ -20,7 +21,7 @@ def get_session_error_report(session_id):
     stats = get_session_error_rate(session_id)
 
     # 查詢每次動作與對應的錯誤
-    with sqlite3.connect(DB_PATH) as conn:
+    with closing(sqlite3.connect(DB_PATH)) as conn, conn:
         conn.row_factory = sqlite3.Row
 
         

@@ -65,6 +65,10 @@ aside{background:white;border-color:#d8d4cf;--line:#dee5e9;--mint:#08765e;--blue
 aside .warn{color:#935100}aside .note{background:#e2f3fd}aside #advice{color:#24384a}
 #reps button[aria-pressed=true]{box-shadow:0 0 0 2px #13826c}
 @media(max-width:720px){header .brand{flex-basis:100%}header a{font-size:12px;padding:6px 9px}}
+#plane{margin-top:12px;border-top:1px solid #344558;padding-top:10px}
+#plane .spread{flex-wrap:wrap;font-size:13px}
+#joint-angles{height:auto;max-width:680px;margin:8px auto 0;cursor:default;touch-action:auto}
+@media(max-width:540px){#plane{overflow-x:auto}#joint-angles{min-width:460px}}
 </style>
 <main>
 <header><div class="brand row"><svg viewBox="0 0 40 32" fill="none" stroke="#67efd0" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l9 4 8 17 8-17 9-4M6 15l6 3 3 7m19-10-6 3-3 7"/><circle cx="20" cy="7" r="3"/></svg>俯身飛鳥 AI 教練</div><small id="source">個人動作分析</small><a href="/home">首頁</a><a href="/video">上傳影片</a><a href="/history">歷史紀錄</a><a id="back" hidden>返回成果</a></header>
@@ -78,18 +82,24 @@ aside .warn{color:#935100}aside .note{background:#e2f3fd}aside #advice{color:#24
 <div id="stage">
 <canvas id="view" aria-label="立體人偶動作回放"></canvas>
 <div class="legend"><span class="me">實測動作</span><span class="ref">參考動作</span></div><div class="divide"></div>
-<div class="hint">拖曳旋轉　·　紅色未達標　·　橙色有疑慮</div></div>
+<div class="hint"><span id="stance"></span>　·　拖曳旋轉　·　紅色未達標　·　橙色有疑慮</div></div>
 </div><div class="controls"><div class="row"><small style="white-space:nowrap" id="phase"></small><span class="time" id="now"></span><input type="range" id="seek" aria-label="動作時間" min="0" step="0.001"><span id="duration" class="time"></span></div>
 <div class="tools"><div class="buttons"><button id="play">▶ 播放</button><button id="prev" aria-label="上一幀">−1 幀</button><button id="next" aria-label="下一幀">+1 幀</button><button id="peak">看頂點</button><button id="sway">看偏移</button><select aria-label="播放速度" id="rate"><option value=".25">0.25×</option><option value=".5" selected>0.5×</option><option value="1">1×</option></select></div>
 <label id="fade" hidden>透明度<input id="opacity" type="range" min="0" max="100" value="42"></label>
 <div id="angles" class="buttons"><button id="front">正面</button><button id="side">側面</button><button id="rear">背面</button><button id="reset">重設</button></div></div>
+<div id="plane" hidden>
+<div class="spread"><span>本幀角度　<span style="color:#79bfff">藍色實測</span> ／ <span style="color:#67efd0">綠色參考</span></span><span id="tilt-now"></span></div>
+<canvas id="joint-angles" width="1200" height="180" aria-label="本幀左右水平外展及肘內角比較"></canvas>
+<small>水平外展只比較上臂在各自軀幹橫斷面的投影。肩膀位置、手臂高低和手腕方向不同，角度仍可能接近。</small>
+</div>
 </div></div>
-<aside><div class="spread"><h2 id="number"></h2><span id="verdict"></span></div>
+<aside><div class="spread"><h2 id="number"></h2><span>整下判定　<b id="verdict"></b></span></div>
 <div class="metric"><small>手臂加權分數</small><div><span class="score" id="score"></span> <small>/ 100</small></div><small>四項各占 25%</small><br><small id="levels"></small><br><small id="lifts"></small></div>
-<div class="spread stat"><span>軀幹偏移 P95</span><strong id="torso"></strong></div>
+<div class="spread stat"><span>整下軀幹偏移 P95</span><strong id="torso"></strong></div>
 <div class="spread stat"><span id="limit">連續超標</span><strong id="hold"></strong></div>
-<div class="spread stat"><span>左／右肘內角</span><strong id="elbows"></strong></div>
-<div class="spread stat"><span>左／右水平外展</span><strong id="arms"></strong></div>
+<div class="spread stat"><span>頂點肘內角</span><strong id="elbows"></strong></div>
+<div class="spread stat"><span id="arm-label">左／右上臂</span><strong id="arms"></strong></div>
+<small id="guide-target" class="sub"></small>
 <div class="note"><b id="reason"></b><p id="advice"></p></div>
 <p class="sub" id="mode"></p>
 </aside></div>
@@ -97,4 +107,4 @@ aside .warn{color:#935100}aside .note{background:#e2f3fd}aside #advice{color:#24
 <div id="reps"></div>
 <footer>真人疊圖以髖部定位，綠色為理想上半身，藍點為實測肘腕。視角、遮擋及節奏會影響對位，畫面差距不直接計分。原片對照以影片時間同步，單下循環播放。藍色人偶依肩、肘、腕與髖的 3D 座標重建，頭部及固定站姿為示意。綠色人偶依身體比例、校正軸線與關節門檻生成，僅供動作比較。分數與顏色代表整下判定，不隨播放時間變動。</footer>
 </section></main>
-<script type="module" src="/static/js/motion.js?v=fit1"></script></html>
+<script type="module" src="/static/js/motion.js?v=reference4"></script></html>

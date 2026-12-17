@@ -1,8 +1,10 @@
 
 import sqlite3
-from pathlib import Path
 
-DB_PATH = Path(__file__).resolve().parent / "workout.db"
+if __package__:
+    from .paths import DB_PATH
+else:
+    from paths import DB_PATH
 
 if not DB_PATH.is_file():
     raise FileNotFoundError(f"找不到資料庫：{DB_PATH}")

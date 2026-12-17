@@ -1,5 +1,6 @@
 
 import sqlite3
+from contextlib import closing
 
 from database.workout_repository import (
     DB_PATH,
@@ -12,7 +13,7 @@ session_id = 3
 total_errors = sync_error_count(session_id)
 
 # 重新查詢訓練總表
-with sqlite3.connect(DB_PATH) as conn:
+with closing(sqlite3.connect(DB_PATH)) as conn, conn:
     result = conn.execute("""
         SELECT error_count
         FROM workout_sessions

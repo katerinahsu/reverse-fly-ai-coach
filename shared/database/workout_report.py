@@ -1,5 +1,6 @@
 
 import sqlite3
+from contextlib import closing
 
 from database.workout_repository import DB_PATH
 from database.error_report import get_session_error_report
@@ -9,7 +10,7 @@ def get_workout_report(session_id):
     """取得指定訓練的完整報告。"""
 
     # 1. 查詢訓練基本資訊
-    with sqlite3.connect(DB_PATH) as conn:
+    with closing(sqlite3.connect(DB_PATH)) as conn, conn:
         conn.row_factory = sqlite3.Row
 
         row = conn.execute("""
