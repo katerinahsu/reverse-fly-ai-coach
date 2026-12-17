@@ -32,3 +32,7 @@ Thumbs.db
 # Local teaching media and SQLite sidecars
 shared/teaching/
 *.db-*
+
+# 展示用影片含個人影像，只放在繳交用 ZIP，不上傳 GitHub
+demo/*.mp4
+demo/*.mov

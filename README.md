@@ -20,6 +20,19 @@ python -m venv .venv
 
 開啟 [本機登入頁](http://127.0.0.1:8003/login)，第一次使用請建立帳號。一次啟動一版，按 Ctrl+C 關閉。首次啟動會建立 SQLite 資料庫。請勿提交本機資料庫。正式環境應另設 SESSION_SECRET，預設重啟後需重新登入。
 
+## Gradio 展示介面（app.py）
+
+課堂展示可用根目錄的 `app.py`，它呼叫與正式網站相同的分析程式，只分析、不寫入資料庫。
+
+```bash
+python -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python app.py                                   # 網頁介面：http://127.0.0.1:7860
+.venv/bin/python app.py --cli 影片.mp4 --out outputs       # 命令列：輸出 CSV 與圖表
+```
+
+輸出包含整組合格率、逐下判定、關節角度、角速度與小波圖，以及摘要、逐下明細、關節角度、統計四份 CSV。展示影片含個人影像，不放在 GitHub（`demo/` 已列入 `.gitignore`）。
+
 ## 訓練與紀錄
 
 - 登入後選擇即時訓練或上傳單組錄影。即時模式先完成校正與倒數，點「結束訓練」才會儲存，暫停或換組會切斷動作週期。請讓雙肩、手肘、手腕和髖部都入鏡。

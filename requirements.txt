@@ -1,0 +1,19 @@
+# 反向飛鳥 AI 教練：Gradio 介面（app.py）與正式網站共用的套件
+# 安裝：python -m pip install -r requirements.txt（建議 Python 3.12）
+
+# 姿態辨識與影像處理
+mediapipe==0.10.35
+numpy>=1.26,<2
+opencv-contrib-python==4.11.0.86
+
+# 正式網站（python -m frontend.web_app）
+Flask>=3.1,<4
+fastapi>=0.115,<1
+uvicorn>=0.30,<1
+itsdangerous>=2.2,<3
+httpx>=0.28,<1
+tzdata>=2024.1
+
+# Gradio 互動介面與圖表（app.py）
+gradio>=6,<7
+matplotlib>=3.8
