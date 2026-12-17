@@ -60,7 +60,8 @@
     async function request(
         url,
         method = "GET",
-        data = null
+        data = null,
+        { signal, keepalive = false } = {}
     ) {
 
         if (DEMO_MODE) {
@@ -72,7 +73,7 @@
 
         const options = {
 
-            method,
+            method, signal, keepalive,
 
             credentials: "same-origin",
 
@@ -109,7 +110,8 @@
 
             result = await response.json();
 
-        } catch {
+        } catch (cause) {
+            if (signal?.aborted) throw cause;
 
             const error = new Error(
                 "後端尚未提供有效的 API 回應"
@@ -144,6 +146,7 @@
             const error = new Error(errorMessage);
 
             error.status = response.status;
+            error.code = result.code;
 
             throw error;
         }

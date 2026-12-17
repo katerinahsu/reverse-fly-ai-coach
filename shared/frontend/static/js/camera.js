@@ -54,6 +54,52 @@ let runId = 0;
 
 let calibratingRequest = false;
 
+let opening = false;
+let failures = 0;
+let pendingFrame = null;
+let calibrationAbort = null;
+let closing = Promise.resolve();
+const BACKOFF = [500, 1500];
+
+function connectionMessage(error) {
+    if (error.status === 401) return "登入已過期，請重新登入";
+    if (error.status === 409) return "辨識工作階段已失效，請重新開始訓練";
+    if (error.status >= 500) return "分析服務異常，請稍後重新開始訓練";
+    if (error.name === "TimeoutError") return "分析服務逾時，請確認連線後重新開始";
+    return error.message || "請檢查攝影機與後端連線";
+}
+
+// Cover response body reads as well as the initial connection.
+async function cameraPost(path, options, timeout, controller = new AbortController()) {
+    const deadline = setTimeout(() => controller.abort(new DOMException("連線逾時", "TimeoutError")), timeout);
+    try {
+        const response = await fetch(path, {method: "POST", ...options, signal: controller.signal});
+        if (!response.ok) {
+            throw Object.assign(new Error("請求失敗 (" + response.status + ")"), {status: response.status});
+        }
+        const data = await response.json();
+        if (!data.success) throw new Error(data.message || "辨識服務無法使用");
+        return data;
+    } catch (error) {
+        if (controller.signal.aborted) throw controller.signal.reason;
+        if (error instanceof TypeError) throw new Error("後端連線中斷，請確認連線後重新開始");
+        throw error;
+    } finally {
+        clearTimeout(deadline);
+    }
+}
+
+async function closeSession(id, token) {
+    if (!id) return;
+    try {
+        const headers = {"X-Session-ID": id};
+        if (token) headers["X-Workout"] = token;
+        await cameraPost("/api/stop", {headers, keepalive: true}, 3000);
+    } catch (error) {
+        console.warn("本機攝影機已關閉，後端停止未確認", error.status || error.name);
+    }
+}
+
 // 自動校正準備時間
 const PREPARATION_SECONDS = 8;
 
@@ -72,7 +118,10 @@ const ctx = canvas.getContext("2d");
 
 async function startCamera() {
 
-    if (running || stream) return;
+    if (running || opening || stream) return;
+    opening = true;
+    failures = 0;
+    stopButton.disabled = false;
 
     const currentRun = ++runId;
 
@@ -92,8 +141,9 @@ async function startCamera() {
 
                 video: {
                     facingMode: { ideal: "user" },
-                    width: { ideal: 1280 },
-                    height: { ideal: 720 }
+                    width: { ideal: 640 },
+                    height: { ideal: 360 },
+                    frameRate: { ideal: 15 }
                 },
 
                 audio: false
@@ -110,48 +160,32 @@ async function startCamera() {
 
         stream = newStream;
 
+        const track = stream.getVideoTracks()[0];
+        const {width, height, frameRate} = track.getSettings();
+        console.info("攝影機實際設定", {width, height, frameRate});
+        track.addEventListener("ended", () => {
+            if (currentRun === runId) stopCamera("攝影機已中斷，請重新連接裝置");
+        }, {once: true});
         video.srcObject = stream;
-
         await video.play();
+        await closing;
+        if (currentRun !== runId) return;
 
-        statusText.textContent =
-            "正在載入人體辨識模型";
-
+        statusText.textContent = "正在載入人體辨識模型";
         feedback.textContent = "請稍候";
-
         overlay.classList.remove("hidden");
 
-        const response = await fetch(
-            "/api/start",
-            { method: "POST" }
-        );
-
-        const result = await response.json();
-
-        if (!response.ok || !result.success) {
-
-            throw new Error(
-                result.message || "模型啟動失敗"
-            );
-        }
-
-        if (currentRun !== runId) {
-
-            fetch("/api/stop", {
-
-                method: "POST",
-
-                headers: {
-                    "X-Session-ID": result.session_id
-                }
-
-            }).catch(console.error);
-
-            return;
-        }
-
+        // A stopped initialization can still allocate a server session.
+        // Serialize its cleanup before permitting the next model start.
+        const pending = cameraPost("/api/start", {}, 20000);
+        closing = pending.then(result => {
+            if (currentRun !== runId) return closeSession(result.session_id);
+        }, () => {});
+        const result = await pending;
+        if (currentRun !== runId) return;
+        if (!result.session_id) throw new Error("未取得辨識工作階段");
         sessionId = result.session_id;
-
+        opening = false;
         running = true;
 
         processedCamera.hidden = true;
@@ -171,14 +205,8 @@ async function startCamera() {
 
         if (currentRun !== runId) return;
 
-        console.error(error);
-
-        stopCamera();
-
-        statusText.textContent =
-            "無法開啟攝影機或辨識模型";
-
-        feedback.textContent = error.message;
+        stopCamera(error.name === "NotAllowedError"
+            ? "請允許攝影機權限後再試" : connectionMessage(error));
     }
 }
 
@@ -198,28 +226,11 @@ async function startCalibration() {
 
     try {
 
-        const response = await fetch(
-            "/api/calibrate",
-            {
-                method: "POST",
-
-                headers: {
-                    "X-Session-ID": sessionId
-                }
-            }
-        );
-
-        const result = await response.json();
-
+        calibrationAbort = new AbortController();
+        await cameraPost("/api/calibrate", {
+            headers: {"X-Session-ID": sessionId}
+        }, 8000, calibrationAbort);
         if (currentRun !== runId) return;
-
-        if (!response.ok || !result.success) {
-
-            throw new Error(
-                result.message || "無法開始校正"
-            );
-        }
-
         calibrationStatus.textContent =
             "校正中";
 
@@ -232,20 +243,12 @@ async function startCalibration() {
 
         if (currentRun !== runId) return;
 
-        console.error(error);
-
-        stopCamera();
-
-        statusText.textContent =
-            "校正啟動失敗";
-
-        feedback.textContent =
-            "請重新按下開始訓練";
-
+        stopCamera(connectionMessage(error));
     } finally {
 
         if (currentRun === runId) {
 
+            calibrationAbort = null;
             calibratingRequest = false;
         }
     }
@@ -503,13 +506,14 @@ async function analyzeFrame(currentRun) {
     if (!running || currentRun !== runId) return;
 
     const startedAt = performance.now();
+    let retryDelay = 0;
 
     try {
 
         if (
             video.videoWidth === 0
             || video.videoHeight === 0
-        ) return;
+        ) throw new Error("攝影機沒有提供影像");
 
         const scale = Math.min(
 
@@ -521,13 +525,11 @@ async function analyzeFrame(currentRun) {
             )
         );
 
-        canvas.width = Math.round(
-            video.videoWidth * scale
-        );
+        const width = Math.round(video.videoWidth * scale);
+        if (canvas.width !== width) canvas.width = width;
 
-        canvas.height = Math.round(
-            video.videoHeight * scale
-        );
+        const height = Math.round(video.videoHeight * scale);
+        if (canvas.height !== height) canvas.height = height;
 
         ctx.drawImage(
             video,
@@ -553,35 +555,17 @@ async function analyzeFrame(currentRun) {
 
         if (!running || currentRun !== runId) return;
 
-        const response = await (window.lastPoseRequest = fetch(
-            "/api/analyze",
-            {
-
-                method: "POST",
-
-                headers: {
-
-                    "Content-Type": "image/jpeg",
-                    ...window.ReverseFlyTraining.frameHeaders(),
-
-                    "X-Session-ID": sessionId
-                },
-
-                body: blob
-            }
-        ));
-
-        const result = await response.json();
-
+        pendingFrame = cameraPost("/api/analyze", {
+            headers: {
+                "Content-Type": "image/jpeg",
+                ...window.ReverseFlyTraining.frameHeaders(),
+                "X-Session-ID": sessionId
+            },
+            body: blob
+        }, 5000);
+        const result = await pendingFrame;
         if (!running || currentRun !== runId) return;
-
-        if (!response.ok || !result.success) {
-
-            throw new Error(
-                result.message || "影像分析失敗"
-            );
-        }
-
+        pendingFrame = null;
         processedCamera.src =
             "data:image/jpeg;base64," + result.image;
 
@@ -603,39 +587,21 @@ async function analyzeFrame(currentRun) {
                 })
             );
         }
+        failures = 0;
 
     } catch (error) {
-
-        if (running && currentRun === runId) {
-
-            console.error(error);
-
-            window.dispatchEvent(
-                new CustomEvent("pose-update", {
-                    detail: {
-                        usable: false,
-                        training_ready: false
-                    }
-                })
-            );
-
-            quality.textContent = "分析暫時失敗";
-
-            quality.style.color = "#934323";
-
-            armAngle.textContent = "--";
-
-            processedCamera.hidden = true;
-
-            calibrationStatus.textContent =
-                "等待恢復辨識";
-
-            showCalibration(
-                "暫時無法分析影像",
-                "請確認攝影機及後端連線"
-            );
+        if (!running || currentRun !== runId) return;
+        pendingFrame = null;
+        preparationStart = null;
+        if ((error.status >= 400 && error.status < 500) || failures >= BACKOFF.length) {
+            stopCamera(connectionMessage(error));
+            return;
         }
-
+        retryDelay = BACKOFF[failures++];
+        quality.textContent = "連線異常";
+        processedCamera.hidden = true;
+        window.dispatchEvent(new Event("camera-retrying"));
+        showCalibration("分析中斷", "正在重新連線 " + failures + " / " + BACKOFF.length);
     } finally {
 
         if (running && currentRun === runId) {
@@ -647,7 +613,7 @@ async function analyzeFrame(currentRun) {
 
                 () => analyzeFrame(currentRun),
 
-                Math.max(0, 100 - elapsed)
+                retryDelay || Math.max(0, 100 - elapsed)
             );
         }
     }
@@ -658,7 +624,11 @@ async function analyzeFrame(currentRun) {
 // 7. 關閉攝影機
 // ==============================
 
-function stopCamera() {
+function stopCamera(reason = "", leaving = false) {
+    if (!running && !opening && !stream) return;
+    opening = false;
+    calibrationAbort?.abort();
+    calibrationAbort = null;
 
     running = false;
 
@@ -671,6 +641,7 @@ function stopCamera() {
     autoCalibrationStarted = false;
 
     clearTimeout(timer);
+    timer = null;
 
     const oldSession = sessionId;
 
@@ -686,6 +657,7 @@ function stopCamera() {
     }
 
     video.srcObject = null;
+    canvas.width = canvas.height = 0;
 
     processedCamera.hidden = true;
 
@@ -714,44 +686,23 @@ function stopCamera() {
 
     stopButton.disabled = true;
 
-    // 通知訓練模組攝影機已關閉
-    window.dispatchEvent(
-        new Event("camera-stopped")
-    );
-
-    if (oldSession) {
-
-        fetch("/api/stop", {
-
-            method: "POST",
-
-            headers: {
-                "X-Session-ID": oldSession
-            },
-
-            keepalive: true
-
-        }).catch(console.error);
+    if (reason) {
+        statusText.textContent = "攝影機已停止";
+        feedback.textContent = reason;
     }
+    // Release tracks immediately. Drain at most the one bounded in-flight
+    // frame before finish so a completed rep is not lost on manual stop.
+    const drain = pendingFrame?.catch(() => null) ?? Promise.resolve();
+    pendingFrame = null;
+    if (oldSession) {
+        const token = window.ReverseFlyTraining.currentToken();
+        const release = () => closeSession(oldSession, token);
+        closing = leaving ? release() : drain.then(release);
+    }
+    window.dispatchEvent(new CustomEvent("camera-stopped", {
+        detail: {drain: closing, leaving, reason}
+    }));
 }
 
-
-// ==============================
-// 8. 按鈕事件
-// ==============================
-
-startButton.addEventListener(
-    "click",
-    startCamera
-);
-
-stopButton.addEventListener(
-    "click",
-    stopCamera
-);
-
-
-window.addEventListener(
-    "pagehide",
-    stopCamera
-);
+stopButton.addEventListener("click", () => stopCamera());
+window.addEventListener("pagehide", () => stopCamera("", true));

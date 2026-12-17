@@ -114,6 +114,15 @@ def live_frame(uid, token, group, part, data, calibrating=False):
         data['reps'] = [r for r in workout.reps if r['set_number']==group]
 
 
+def release_calibration(uid, token):
+    """Free a stopped countdown without discarding any training samples."""
+    with lock:
+        key = (uid, token)
+        entry = active.get(key)
+        if entry and not entry[1].samples and not entry[1].reps:
+            del active[key]
+
+
 def unfinished_reason(workout):
     """Only classify missing completions. Never re-score a completed rep."""
     if workout is None or not workout.samples:
