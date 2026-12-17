@@ -13,7 +13,7 @@ def analyze_video(video_path, model_path, analyzer):
 
     vision = mp.tasks.vision
     options = vision.PoseLandmarkerOptions(
-        base_options=mp.tasks.BaseOptions(model_asset_path=str(model_path)),
+        base_options=mp.tasks.BaseOptions(model_asset_buffer=Path(model_path).read_bytes()),
         running_mode=vision.RunningMode.VIDEO,
     )
     capture = cv2.VideoCapture(str(video_path))

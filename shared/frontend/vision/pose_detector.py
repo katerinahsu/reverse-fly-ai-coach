@@ -1,3 +1,4 @@
+from pathlib import Path
 
 import cv2
 import mediapipe as mp
@@ -46,8 +47,9 @@ class PoseDetector:
 
         options = mp.tasks.vision.PoseLandmarkerOptions(
 
+            # 以位元組載入，避免 Windows 上 MediaPipe 無法開啟含非 ASCII 字元的路徑
             base_options=mp.tasks.BaseOptions(
-                model_asset_path=str(MODEL_PATH)
+                model_asset_buffer=Path(MODEL_PATH).read_bytes()
             ),
 
             running_mode=mp.tasks.vision.RunningMode.VIDEO,

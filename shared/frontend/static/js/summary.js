@@ -375,7 +375,7 @@
                 angles.textContent = '手肘（左／右） '+angle(rep.left?.elbow)+' ／ '+angle(rep.right?.elbow)+
                     '　'+label+'（左／右） '+angle(rep.left?.lift)+' ／ '+angle(rep.right?.lift);
                 const why = document.createElement('p');
-                why.textContent = [rep.levels, ...(rep.errors ?? []), ...(rep.notes ?? [])].filter(Boolean).join('、');
+                why.textContent = [rep.levels, ...(rep.errors ?? []).map(code => ERROR_INFO[code]?.title ?? code), ...(rep.notes ?? [])].filter(Boolean).join('、');
                 line.append(title,angles,why);
                 $('attempt-list').append(line);
             }

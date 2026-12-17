@@ -55,6 +55,45 @@ COUNT_ANGLE = 'shoulder_axis_outward_projection_asin'
 HORIZONTAL_ANGLE = 'torso_transverse_horizontal_abduction_atan2'
 
 
+SMOOTH_HALF_WINDOW = 2  # 5 幀窗，與軀幹偏移的平滑方式一致
+OUTLIER_DEG = 15        # 與 5 幀中位數相差超過此值的單幀視為骨架跳點
+
+
+def _smoothed(rows, key):
+    """Angles used only for differentiation, never for Week 6 statistics.
+
+    Within each continuous valid run (never across a segment change or a gap):
+    1. frames far from the 5-frame median (window kept full at run edges) are
+       treated as pose-estimation jumps and replaced by that median;
+    2. a centered moving median, shrinking at run edges, removes small jitter.
+    Smooth motion passes through unchanged, so real speeds are preserved.
+    """
+    out = [None]*len(rows)
+    start = 0
+    while start < len(rows):
+        if rows[start].get(key) is None:
+            start += 1
+            continue
+        end = start
+        while (end+1 < len(rows) and rows[end+1].get(key) is not None
+               and rows[end+1]['segment'] == rows[start]['segment']):
+            end += 1
+        run = np.array([rows[i][key] for i in range(start, end+1)], float)
+        n, width = len(run), 2*SMOOTH_HALF_WINDOW+1
+        clean = run.copy()
+        if n >= width:
+            for i in range(n):
+                lo = min(max(i-SMOOTH_HALF_WINDOW, 0), n-width)
+                med = np.median(run[lo:lo+width])
+                if abs(run[i]-med) > OUTLIER_DEG:
+                    clean[i] = med
+        for i in range(n):
+            h = min(SMOOTH_HALF_WINDOW, i, n-1-i)
+            out[start+i] = float(np.median(clean[i-h:i+h+1]))
+        start = end+1
+    return out
+
+
 def features(rows, analysis_version='unknown'):
     known = analysis_version == ANALYSIS_VERSION
     coordinates = '3d' if known else 'unknown'
@@ -69,14 +108,16 @@ def features(rows, analysis_version='unknown'):
         if not known and key != alias and not any(key in row for row in rows):
             key = alias
         samples, values, speeds = [], [], []
+        smooth = _smoothed(rows, key)
         previous = None
-        for row in rows:
+        for i, row in enumerate(rows):
             t, seg, angle = row['t'], row['segment'], row.get(key)
             v = None
             if angle is not None:
                 values.append(angle)
                 if previous and previous['segment'] == seg and previous.get(key) is not None:
-                    v = (angle-previous[key])/(t-previous['t'])
+                    # 以去除跳點並平滑後的角度微分，避免骨架抖動被放大成數百 °/s
+                    v = (smooth[i]-smooth[i-1])/(t-previous['t'])
                     speeds.append(abs(v))
             samples.append(dict(time_s=t, segment_id=seg, angle_deg=angle, velocity_deg_s=v))
             previous = row

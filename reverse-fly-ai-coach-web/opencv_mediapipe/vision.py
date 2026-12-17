@@ -68,7 +68,8 @@ class PoseDetector:
             raise FileNotFoundError(f"找不到模型：{MODEL_PATH}")
 
         options = mp.tasks.vision.PoseLandmarkerOptions(
-            base_options=mp.tasks.BaseOptions(model_asset_path=str(MODEL_PATH)),
+            # 以位元組載入，避免 Windows 上 MediaPipe 無法開啟含中文等非 ASCII 字元的路徑
+            base_options=mp.tasks.BaseOptions(model_asset_buffer=MODEL_PATH.read_bytes()),
             running_mode=mp.tasks.vision.RunningMode.VIDEO,
             num_poses=NUM_POSES,
             min_pose_detection_confidence=(MIN_DETECTION_CONFIDENCE),
