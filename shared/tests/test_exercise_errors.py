@@ -1,5 +1,6 @@
 
 import sqlite3
+from contextlib import closing
 from datetime import datetime
 
 from database.workout_repository import save_exercise_error
@@ -20,7 +21,7 @@ print("✅ 動作錯誤儲存成功！")
 print("錯誤紀錄 ID：", error_id)
 
 # 讀取資料，確認內容
-with sqlite3.connect(DB_PATH) as conn:
+with closing(sqlite3.connect(DB_PATH)) as conn, conn:
     result = conn.execute("""
         SELECT
             session_id,

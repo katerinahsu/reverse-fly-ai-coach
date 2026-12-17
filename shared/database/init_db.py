@@ -3,16 +3,15 @@ import sqlite3
 from pathlib import Path
 from contextlib import closing
 
-# 取得目前專案的根目錄
-BASE_DIR = Path(__file__).resolve().parent.parent
-
-# 資料庫存放位置
-DB_PATH = BASE_DIR / "database" / "workout.db"
+if __package__:
+    from .paths import DB_PATH
+else:
+    from paths import DB_PATH
 
 
 def init_database(db_path=DB_PATH):
-    # 連接資料庫，檔案不存在時會自動建立
-    
+    db_path = Path(db_path)
+    db_path.parent.mkdir(parents=True, exist_ok=True)
     with closing(sqlite3.connect(db_path)) as conn:
         with conn:
             # 啟用外鍵約束

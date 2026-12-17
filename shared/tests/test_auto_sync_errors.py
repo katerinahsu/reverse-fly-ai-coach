@@ -1,5 +1,6 @@
 
 import sqlite3
+from contextlib import closing
 from datetime import datetime
 
 from database.workout_repository import (
@@ -10,7 +11,7 @@ from database.workout_repository import (
 session_id = 3
 
 # 新增前先讀取錯誤總數
-with sqlite3.connect(DB_PATH) as conn:
+with closing(sqlite3.connect(DB_PATH)) as conn, conn:
     before = conn.execute("""
         SELECT error_count
         FROM workout_sessions
@@ -26,7 +27,7 @@ error_id = save_exercise_error(
 )
 
 # 新增後重新讀取總數與明細筆數
-with sqlite3.connect(DB_PATH) as conn:
+with closing(sqlite3.connect(DB_PATH)) as conn, conn:
     after = conn.execute("""
         SELECT error_count
         FROM workout_sessions

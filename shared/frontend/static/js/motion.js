@@ -5,11 +5,53 @@ const Y=V(0,1,0), X=V(1,0,0), mid=(a,b)=>a.clone().lerp(b,.5);
 const shift=(a,b,d)=>a.clone().addScaledVector(b,d);
 const dir=(a,b)=>b.clone().sub(a).normalize();
 const blue=0x459fff, mint=0x46e6b6, red=0xff544b, amber=0xffb74b;
+const scoreText=v=>Number.isFinite(v)?v.toFixed(2):'—';
+const verdict=c=>c.grade||({correct:'合格',incorrect:'不合格'}[c.status]||'未知');
 const gradeColor=g=>g==='不合格'?red:g==='有疑慮'?amber:blue;
 const gradeClass=g=>({'理想':'ref','可以':'me','不合格':'bad','有疑慮':'warn'}[g]||'sub');
 const sphere=new T.SphereGeometry(1,24,18);
 const taper=new T.CylinderGeometry(.78,1,1,24);
 const drum=new T.CylinderGeometry(1,1,1,24);
+// Compare in each skeleton's own transverse plane, independent of camera yaw.
+// These are display measurements of the rendered joints, never grading inputs.
+function poseAngles(j){
+  const up=dir(mid(j[6],j[7]),mid(j[0],j[1]));
+  const front=dir(j[1],j[0]).cross(up).normalize();
+  const lateral=up.clone().cross(front);
+  const angles=[];
+  for(const k of [0,1]){
+    const arm=dir(j[k],j[k+2]),fore=dir(j[k+2],j[k+4]);
+    const x=(k?-1:1)*arm.dot(lateral),y=arm.dot(front);
+    angles.push(Math.hypot(x,y)>=.25&&x>=0?T.MathUtils.radToDeg(Math.atan2(x,y)):null);
+    angles.push(arm.lengthSq()&&fore.lengthSq()?T.MathUtils.radToDeg(arm.negate().angleTo(fore)):null);
+  }
+  return {up,angles};
+}
+function compareJoints(actual,guide){
+  const a=poseAngles(actual),g=poseAngles(guide);
+  const deg=v=>Number.isFinite(v)?v.toFixed(1)+'°':'—';
+  $('tilt-now').textContent='本幀軀幹偏移 '+deg(T.MathUtils.radToDeg(a.up.angleTo(g.up)));
+  const ctx=$('joint-angles').getContext('2d');
+  ctx.setTransform(2,0,0,2,0,0);
+  ctx.clearRect(0,0,600,90);
+  ctx.textAlign='center';
+  ctx.font='14px sans-serif';
+  for(const [i,label] of ['左水平外展','左肘內角','右水平外展','右肘內角'].entries()){
+    const x=75+150*i,y=52;
+    ctx.fillStyle='#eef5ff';ctx.fillText(label,x,14);
+    function ray(angle,radius,color,width){
+      if(!Number.isFinite(angle))return;
+      const rad=angle*Math.PI/180;
+      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+radius*Math.cos(rad),y-radius*Math.sin(rad));
+      ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
+    }
+    ray(0,34,'#91a6b8',1);
+    ray(g.angles[i],32,'#67efd0',5);
+    ray(a.angles[i],27,'#57aeff',2.5);
+    ctx.fillStyle='#79bfff';ctx.fillText(deg(a.angles[i]),x-31,76);
+    ctx.fillStyle='#67efd0';ctx.fillText(deg(g.angles[i]),x+31,76);
+  }
+}
 function actor(scene,guide){
   const group=new T.Group();scene.add(group);
   const meshes=[];
@@ -22,6 +64,7 @@ function actor(scene,guide){
     }
     m.visible=true;m.geometry=geo;m.position.copy(p);m.scale.copy(scale);
     m.quaternion.copy(orientation||new T.Quaternion());
+    m.userData.alert=!guide&&(color===red||color===amber);
     m.material.color.setHex(color);
     m.material.emissive.setHex(color).multiplyScalar(.16);
   }
@@ -52,11 +95,12 @@ function actor(scene,guide){
     const face=width.clone().cross(axis).normalize();
     const basis=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(axis.clone().cross(face).normalize(),axis,face));
     const trunk=guide?base:gradeColor(r.torsoGrade);
+    const torsoAlert=trunk===red||trunk===amber;
     const body=(p,w,h,d,c)=>piece(sphere,p,V(w,h,d),c,basis);
     const point=k=>hips.clone().lerp(sh,k);
     body(point(.09),.149,.115,.11,joint);
-    body(point(.38),.119,.165,.088,base);
-    body(point(.75),.177,.175,.108,base);
+    body(point(.38),.119,.165,.088,trunk);
+    body(point(.75),.177,.175,.108,torsoAlert?trunk:base);
     body(point(.57),.143,.045,.104,joint);
     body(point(.62),.151,.022,.105,trunk);
     // Vertebral stripe and lateral rails highlight the torso in oblique views.
@@ -77,15 +121,21 @@ function actor(scene,guide){
       const shoulder=guide?base:gradeColor(side.lift_grade);
       const elbow=guide?base:gradeColor(side.grade);
       bone(point(.93),s,.065,base);
-      ball(s,.075,shoulder);
-      oval(shift(s,dir(s,e),.018),e,.059,base);
-      bone(s,e,.044,base);ball(e,.047,joint);ball(shift(e,face,-.023),.036,elbow);
+      ball(s,.079,shoulder);
+      oval(shift(s,dir(s,e),.018),e,.059,shoulder);
+      bone(s,e,.044,shoulder);
+      // A small marker behind the elbow disappeared from the front.
+      // The wrist has no independent grade; keep the forearm and hand neutral.
+      ball(e,.058,elbow===red||elbow===amber?elbow:joint);
       bone(shift(e,dir(e,w),.025),w,.041,accent);
       oval(e,mid(e,w),.044,base);
       bone(w,shift(w,dir(w,e),.038),.04,joint,drum);
       const hand=shift(w,dir(e,w),.045);
       ball(hand,.046,base);
-      const grip=axis.clone();
+      // A horizontal grip perpendicular to the swing plane.
+      const grip=dir(s,e).cross(dir(e,w));
+      if(grip.lengthSq()<1e-8)grip.copy(axis);
+      else grip.normalize();
       bone(shift(hand,grip,-.09),shift(hand,grip,.09),.016,accent,drum);
       for(const q of [-1,1]){
         bone(shift(hand,grip,q*.053),shift(hand,grip,q*.099),.065,dark,drum);
@@ -221,11 +271,17 @@ async function start(){
     $('ghost').classList.toggle('active',on);
     $('angles').hidden=on;
     $('fade').hidden=on?false:!overlay;
+    $('stance').hidden=on;
     $('badge').textContent=on?'綠色人偶 · 理想動作　藍點 · 實測肘腕':'原始影片';
     background(!on);
   }
   // Fit both poses over the whole repetition to avoid zoom changes during playback.
-  let framing;
+  // A single rigid rotation preserves distances and relative torso tilt.
+  // Native video registration always uses the original camera coordinates.
+  let framing,displayRotation;
+  function displayPose(points){
+    return points.map(v=>V(...v).applyMatrix3(displayRotation));
+  }
   function frameClip(){
     if(framing?.clip===r && framing.yaw===yaw && framing.pitch===pitch)return framing;
     const right=V(Math.cos(yaw),0,-Math.sin(yaw));
@@ -241,7 +297,7 @@ async function start(){
       include(V(sign*.15,-.34,.15),.10);
     }
     for(const frame of r.frames)for(const pose of [frame[1],frame[2]]){
-      const j=pose.map(v=>V(...v));
+      const j=displayPose(pose);
       j.forEach((point,i)=>include(point,(i===4 || i===5) ? .19 : .10));
       const shoulders=mid(j[0],j[1]);
       include(shift(shoulders,dir(mid(j[6],j[7]),shoulders),.162),.14);
@@ -259,10 +315,13 @@ async function start(){
     const f=frames[Math.max(0,hi-1)],g=frames[hi],mix=(pos-f[0])/(g[0]-f[0]||1);
     const joints=n=>f[n].map((v,i)=>V(...v).lerp(V(...g[n][i]),mix));
     canvas.style.opacity=ghost?1-$('opacity').value/100:1;
+    const actual=joints(1),guide=joints(2);
+    if(r.horizontal)compareJoints(actual,guide);
     if(ghost){
-      project(W,H,joints(2),joints(3));
+      project(W,H,guide,joints(3));
     }else{
-    a.draw(joints(1),r);b.draw(joints(2),r);
+    for(const pose of [actual,guide])for(const point of pose)point.applyMatrix3(displayRotation);
+    a.draw(actual,r);b.draw(guide,r);
     b.opacity(overlay?1-$('opacity').value/100:1);
     const w=overlay||linked?W:Math.floor(W/2);
     const bounds=frameClip();
@@ -283,6 +342,18 @@ async function start(){
         scene.children.filter(x=>x.geometry?.type==='RingGeometry').forEach(x=>x.visible=false);
         gl.clearDepth();scene.overrideMaterial=depth;gl.render(scene,cam);
         scene.overrideMaterial=null;gl.render(scene,cam);
+        // Keep graded surfaces legible through the translucent guide.
+        // Depth-test against the measured body so hidden joints stay hidden.
+        const alerts=a.group.children.filter(m=>m.visible&&m.userData.alert);
+        if(alerts.length){
+          b.group.visible=false;a.group.visible=true;
+          gl.clearDepth();scene.overrideMaterial=depth;gl.render(scene,cam);
+          scene.overrideMaterial=null;
+          const other=a.group.children.filter(m=>m.visible&&!m.userData.alert);
+          for(const m of other)m.visible=false;
+          gl.render(scene,cam);
+          for(const m of other)m.visible=true;
+        }
         grid.visible=shadow.visible=true;
         scene.children.filter(x=>x.geometry?.type==='RingGeometry').forEach(x=>x.visible=true);
       }
@@ -305,28 +376,39 @@ async function start(){
   }
   function select(i){
     pause();r=data.clips[i];pos=r.peak;fit=null;
+    displayRotation=new T.Matrix3();
+    if(r.displayBasis)displayRotation.set(...r.displayBasis.flat());
+    $('stance').textContent=r.normalized?'共同俯身示意視角':'3D 回放';
     $('ghost').hidden=!anchored()||(!demo&&!data.file_hash);
     if(ghost&&!anchored()){setGhost(false);showMovie(true)}
     syncFrame();
     $('duration').textContent=Number($('seek').max=r.frames.at(-1)[0]).toFixed(2)+' s';
     $('sway').disabled=r.torso==null;
     $('number').textContent='第 '+r.n+' 下';
-    $('verdict').textContent=r.grade;$('verdict').className=gradeClass(r.grade);
-    $('score').textContent=r.score.toFixed(2);
-    $('levels').textContent='左／右肘　'+r.left.grade+'／'+r.right.grade;
-    $('lifts').textContent='左／右上臂　'+r.left.lift_grade+'／'+r.right.lift_grade;
+    $('verdict').textContent=verdict(r);$('verdict').className=gradeClass(r.grade);
+    $('score').textContent=scoreText(r.score);
+    $('levels').textContent='左／右肘　'+(r.left.grade||'—')+'／'+(r.right.grade||'—');
+    $('lifts').textContent='左／右上臂　'+(r.left.lift_grade||'—')+'／'+(r.right.lift_grade||'—');
     $('torso').textContent=r.torso==null?'—':r.torso+'°';$('torso').className=gradeClass(r.torsoGrade);
     const rule=data.rules.torso;
     $('limit').textContent='連續超過 '+(rule.max+rule.review_margin)+'°';
     $('hold').textContent=r.hold==null?'—':r.hold.toFixed(3)+' 秒';
     for(const [id,key] of [['arms','lift'],['elbows','elbow']]){
-      $(id).textContent=[r.left,r.right].map(s=>s[key].toFixed(1)+'°').join(' / ');
+      $(id).textContent=[r.left,r.right].map(s=>Number.isFinite(s[key])?s[key].toFixed(1)+'°':'—').join(' / ');
+    }
+    $('plane').hidden=!r.horizontal;
+    $('arm-label').textContent=r.horizontal?'頂點水平外展':'左／右上臂（舊紀錄）';
+    $('guide-target').textContent=Number.isFinite(r.targetArm)
+      ? '綠色頂點參考　水平外展 '+r.targetArm+'°、肘內角 '+r.targetElbow+'°' : '';
+    if(r.horizontal){
+      const {upper_arm:arm,elbow}=data.rules;
+      $('guide-target').textContent='頂點門檻（左右）　水平外展 '+arm.min+'–'+arm.max+'°，肘內角 '+elbow.min+'–'+elbow.max+'°。綠色參考分別為 '+r.targetArm+'°、'+r.targetElbow+'°。';
     }
     const sway=r.torsoGrade==='不合格';
     $('reason').className=gradeClass(r.grade);
-    $('reason').textContent=sway?'疑似軀幹代償':r.grade==='理想'?'本下達到理想區間':'動作提示';
+    $('reason').textContent=sway?'疑似軀幹代償':r.grade==='理想'?'整下評級為理想':'動作提示';
     $('advice').textContent=sway?'手臂得分保留，但軀幹偏移持續超過門檻，整下判為不合格。按「看偏移」查看偏移時刻，切到 3D 重疊可從側面比較。':r.notes.filter(n=>!n.startsWith('軀幹 P95')).join('。')||'留意動作過程的穩定性。';
-    $('mode').textContent=r.mode+'　·　'+(r.mode==='短校正'?'校正不足 2 秒，結果僅供參考':'依本次紀錄計算');
+    $('mode').textContent=(r.mode||'校正資訊未知')+'　·　'+(r.mode==='短校正'?'校正不足 2 秒，結果僅供參考':'依本次紀錄計算');
     [...$('reps').children].forEach((btn,j)=>btn.setAttribute('aria-pressed',i===j));render();
   }
   function fill(){
@@ -334,8 +416,8 @@ async function start(){
   $('count').textContent='可回放 '+data.clips.length+' / '+data.total+' 下';
   data.clips.forEach((c,i)=>{
     const btn=document.createElement('button');
-    btn.innerHTML='<div class="spread"><span>第 '+Number(c.n)+' 下</span><span class="'+gradeClass(c.grade)+'"></span></div><div class="spread"><b>'+c.score.toFixed(2)+'</b><small>軀幹 '+(c.torso==null?'—':c.torso+'°')+'</small></div>';
-    btn.querySelector('span:last-child').textContent=c.grade;btn.onclick=()=>select(i);$('reps').append(btn);
+    btn.innerHTML='<div class="spread"><span>第 '+Number(c.n)+' 下</span><span class="'+gradeClass(c.grade)+'"></span></div><div class="spread"><b>手臂 '+scoreText(c.score)+'</b><small>軀幹 '+(c.torso==null?'—':c.torso+'°')+'</small></div>';
+    btn.querySelector('span:last-child').textContent=verdict(c);btn.onclick=()=>select(i);$('reps').append(btn);
   });
   }
   function changeMode(on){

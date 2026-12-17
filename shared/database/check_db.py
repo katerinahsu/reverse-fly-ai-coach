@@ -1,9 +1,10 @@
 
 import sqlite3
-from pathlib import Path
 
-# 取得資料庫檔案位置
-DB_PATH = Path(__file__).resolve().parent / "workout.db"
+if __package__:
+    from .paths import DB_PATH
+else:
+    from paths import DB_PATH
 
 # 避免連錯資料庫時自動建立新的空白檔案
 if not DB_PATH.is_file():
