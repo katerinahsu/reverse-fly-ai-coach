@@ -55,6 +55,10 @@
 
     let token, part = 0, saving = false;
     let torsoReady = false;
+    let clock = null;
+    let retrying = false;
+    let notice = "";
+    let leaving = false;
     function frameHeaders() {
         return ["active","preparing"].includes(state) && !saving ? {
             "X-Calibration": state === "preparing" ? "1" : "0",
@@ -244,7 +248,7 @@
 
         const labels = {
             saving: "正在儲存",
-            save_failed: "未儲存，請重試或返回首頁",
+            save_failed: "儲存未確認，請重試",
 
             idle: "請按開始訓練",
             calibrating: "校正中・尚未計數",
@@ -275,6 +279,8 @@
         start.disabled = !["idle", "finished"].includes(state) ||
             saving;
         start.textContent = state === "calibrating" ? "自動校正中" : "開始訓練";
+        $("start-camera").disabled = start.disabled;
+        end.textContent = state === "save_failed" ? "重試儲存" : "結束訓練";
 
         // 暫停及繼續按鈕
 
@@ -294,12 +300,14 @@
 
         // 結束訓練按鈕
 
-        end.disabled =
-            ["idle", "finished"].includes(state) ||
-            (!hasStarted && $("stop-camera").disabled);
-
-        if (state === "save_failed") {
-            showMessage("本次資料尚未儲存", "請確認登入狀態後再次按結束訓練");
+        end.disabled = ["idle", "finished"].includes(state);
+        if (notice) {
+            $("training-status").textContent = notice;
+            return;
+        }
+        if (retrying) {
+            $("training-status").textContent = "後端連線中斷，正在重試";
+            pause.disabled = true;
             return;
         }
         if (saving) {
@@ -394,6 +402,9 @@
     function armCalibration() {
         if (!["idle", "finished"].includes(state) || saving) return false;
         token = crypto.randomUUID();
+        notice = "";
+        retrying = false;
+        if (clock === null) clock = setInterval(tick, 200);
         part = 0;
         currentSet = 1;
         currentReps = 0;
@@ -416,7 +427,7 @@
 
     function startTraining() {
         if (!armCalibration()) return;
-        $("start-camera").click();
+        startCamera();
     }
 
     function beginFirstSet(now) {
@@ -553,45 +564,59 @@
 
     // ==============================
     // Save only server-calculated measurements. Repeating finish is idempotent.
-    async function endTraining(cameraAlreadyStopped = false) {
-        if (saving || ["idle","finished"].includes(state)) return;
-        if (!hasStarted) {
-            state = "idle";
-            if (!cameraAlreadyStopped) $("stop-camera").click();
-            render();
-            return;
-        }
+    async function endTraining({drain, reason = ""} = {}) {
+        if (saving || ["idle", "finished"].includes(state)) return;
         saving = true;
         stopClock();
         state = "saving";
+        notice = "";
         render();
+        const controller = new AbortController();
+        let deadline;
         try {
-            await window.lastPoseRequest?.catch(() => null);
+            if (drain && !leaving) await drain;
+            deadline = setTimeout(() => controller.abort(), 10000);
             const report = await window.ReverseFlyAPI.request(
                 "/api/live/" + token + "/finish", "POST", {
                     target_sets: TARGET_SETS, target_reps: TARGET_REPS,
                     rest_seconds: REST_SECONDS, dumbbell_weight_kg: DUMBBELL_WEIGHT_KG,
                     training_seconds: Math.round(trainingElapsed / 1000)
-                });
-            state = "finished";
-            if (!cameraAlreadyStopped) $("stop-camera").click();
-            location.assign("/summary?id=" + report.session_id);
-        } catch (error) {
-            if (error.status === 409) {
-                state = "finished";
-                hasStarted = false;
-                if (!cameraAlreadyStopped) $("stop-camera").click();
-                alert(error.message);
-                return;
+                }, {signal: controller.signal, keepalive: true});
+            if (!Number.isInteger(report.session_id) || report.session_id < 1) {
+                throw new Error("未取得訓練紀錄編號");
             }
-            state = "save_failed";
-            showMessage("儲存失敗，請再次按結束訓練", error.message);
-            alert(error.message + "，請再次按結束訓練");
+            state = "finished";
+            if (!leaving) location.assign("/summary?id=" + report.session_id);
+        } catch (error) {
+            const empty = error.status === 409 && [
+                "no_frames", "no_valid_pose", "no_completed_reps", "incomplete_motion"
+            ].includes(error.code);
+            if (empty) {
+                hasStarted = false;
+                state = "idle";
+                notice = totalReps ? "後端找不到已計次資料，請先檢查歷史紀錄" : error.message;
+            } else {
+                // A lost response may already have committed. Only retry with the same token.
+                state = "save_failed";
+                notice = error.status === 401 ? "登入失效，請重新登入並檢查歷史紀錄"
+                    : controller.signal.aborted ? "儲存逾時，請重試儲存"
+                    : error.status >= 500 ? "後端服務異常，請稍後重試儲存"
+                    : "儲存結果未確認，請恢復連線後重試儲存";
+            }
+            $("feedback").textContent = [reason, notice].filter(Boolean).join("。");
         } finally {
+            clearTimeout(deadline);
             saving = false;
             render();
         }
     }
+
+    window.addEventListener("camera-retrying", () => {
+        retrying = true;
+        poseUsable = false;
+        lastPoseTime = null;
+        render();
+    });
 
     // 離開頁面前提醒尚未儲存的訓練
     $("home-link")?.addEventListener("click", event => {
@@ -606,6 +631,8 @@
 
     window.addEventListener("pose-update", event => {
 
+        if (saving || clock === null) return;
+        retrying = false;
         const r = event.detail;
         const cal = r.calibration;
         const now = performance.now();
@@ -689,7 +716,12 @@
     // 19. 攝影機關閉事件
     // ==============================
 
-    window.addEventListener("camera-stopped", () => {
+    window.addEventListener("camera-stopped", event => {
+        clearInterval(clock);
+        clock = null;
+        retrying = false;
+        leaving = event.detail.leaving;
+        notice = event.detail.reason;
 
         calibrationPassed = false;
         poseUsable = false;
@@ -710,7 +742,7 @@
 
         if (!["idle", "finished"].includes(state)) {
 
-            endTraining(true);
+            endTraining(event.detail);
 
             return;
         }
@@ -723,7 +755,7 @@
     // 20. 訓練計時及休息倒數
     // ==============================
 
-    setInterval(() => {
+    function tick() {
         const now = performance.now();
 
         if (!isReady()) {
@@ -745,7 +777,7 @@
         }
 
         // 校正影格不計次。
-        if (state === "preparing" && torsoReady && now >= prepareDeadline) {
+        if (state === "preparing" && !retrying && torsoReady && now >= prepareDeadline) {
             beginFirstSet(now);
         } else if (state === "rest_done") {
             nextSet(now);
@@ -753,7 +785,7 @@
 
         render();
 
-    }, 200);
+    }
 
     // ==============================
     // 21. 訓練按鈕事件
@@ -770,11 +802,13 @@
     );
 
     // 原本的開啟攝影機按鈕也會進入相同的自動訓練流程。
-    $("start-camera").addEventListener("click", armCalibration);
+    $("start-camera").addEventListener("click", startTraining);
+    window.addEventListener("pagehide", () => { leaving = true; });
+    window.addEventListener("pageshow", () => { leaving = false; });
 
     end.addEventListener(
         "click",
-        () => endTraining()
+        () => state === "save_failed" ? endTraining() : stopCamera()
     );
 
     // ==============================
@@ -784,6 +818,7 @@
     window.ReverseFlyTraining = {
 
         frameHeaders,
+        currentToken: () => token,
         canAnalyze: () =>
             state === "active" && isReady()
     };

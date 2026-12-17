@@ -113,6 +113,9 @@ async def vision_request(request, path):
             result = Client(vision, use_cookies=False).open(
                 path, method=request.method, query_string=request.url.query,
                 data=bytes(body), headers=headers)
+            # Serialized with the camera so a late calibration cannot recreate the entry.
+            if path == "/api/stop" and request.headers.get("X-Workout"):
+                reports.release_calibration(uid, request.headers["X-Workout"])
             if result.status_code == 200 and video:
                 data = result.get_json()
                 sid = None
