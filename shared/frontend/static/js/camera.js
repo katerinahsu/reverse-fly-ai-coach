@@ -125,6 +125,14 @@ const canvas = document.createElement("canvas");
 
 const ctx = canvas.getContext("2d");
 
+const browserOverlay = document.getElementById("browser-pose-overlay");
+// Opt back into the original server path with &pose=server for comparison.
+const useBrowserPose = new URLSearchParams(location.search).get("pose") !== "server";
+let browserPose = null;
+let lastBrowserFrame = -1;
+let lastSentCapture = null;
+let lastPoseLog = 0;
+
 
 // ==============================
 // 2. 開啟攝影機
@@ -189,9 +197,25 @@ async function startCamera() {
         feedback.textContent = "請稍候";
         overlay.classList.remove("hidden");
 
+        if (useBrowserPose) {
+            const {createBrowserPose} = await import("/static/js/browser_pose.js?v=1");
+            const engine = await createBrowserPose();
+            if (currentRun !== runId) {
+                engine.close();
+                return;
+            }
+            browserPose = engine;
+            lastBrowserFrame = -1;
+            lastSentCapture = null;
+            lastPoseLog = 0;
+        }
+
         // A stopped initialization can still allocate a server session.
         // Serialize its cleanup before permitting the next model start.
-        const pending = cameraPost("/api/start", {}, 20000);
+        const pending = cameraPost("/api/start", useBrowserPose ? {
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({mode: "browser"})
+        } : {}, 20000);
         closing = pending.then(result => {
             if (currentRun !== runId) return closeSession(result.session_id);
         }, () => {});
@@ -213,6 +237,12 @@ async function startCamera() {
         calibrationStatus.textContent =
             "等待開始校正";
 
+        if (browserPose) {
+            browserPose.start(video, browserOverlay, error => {
+                console.error("瀏覽器姿態辨識失敗", error);
+                if (currentRun === runId) stopCamera("瀏覽器辨識失敗，請重新開始");
+            });
+        }
         analyzeFrame(currentRun);
 
     } catch (error) {
@@ -524,66 +554,100 @@ async function analyzeFrame(currentRun) {
 
     try {
 
-        if (
-            video.videoWidth === 0
-            || video.videoHeight === 0
-        ) throw new Error("攝影機沒有提供影像");
+        let body;
+        let browserSample = null;
+        let captureGap = null;
+        if (browserPose) {
+            const sample = browserPose.latest;
+            if (!sample || performance.now() - sample.capturedAt > 500) {
+                if (performance.now() - (sample?.capturedAt ?? browserPose.origin) > 2000) {
+                    throw new Error("攝影機暫時沒有新影格");
+                }
+                return;
+            }
+            if (sample.payload.frame_id <= lastBrowserFrame) return;
+            browserSample = sample;
+            lastBrowserFrame = sample.payload.frame_id;
+            captureGap = lastSentCapture === null ? null :
+                sample.capturedAt - lastSentCapture;
+            lastSentCapture = sample.capturedAt;
+            body = JSON.stringify(sample.payload);
+        } else {
+            if (
+                video.videoWidth === 0
+                || video.videoHeight === 0
+            ) throw new Error("攝影機沒有提供影像");
 
-        const scale = Math.min(
+            const scale = Math.min(
 
-            1,
+                1,
 
-            768 / Math.max(
-                video.videoWidth,
-                video.videoHeight
-            )
-        );
-
-        const width = Math.round(video.videoWidth * scale);
-        if (canvas.width !== width) canvas.width = width;
-
-        const height = Math.round(video.videoHeight * scale);
-        if (canvas.height !== height) canvas.height = height;
-
-        ctx.drawImage(
-            video,
-            0,
-            0,
-            canvas.width,
-            canvas.height
-        );
-
-        const blob = await new Promise(resolve => {
-
-            canvas.toBlob(
-                resolve,
-                "image/jpeg",
-                0.8
+                768 / Math.max(
+                    video.videoWidth,
+                    video.videoHeight
+                )
             );
-        });
 
-        if (!blob) {
+            const width = Math.round(video.videoWidth * scale);
+            if (canvas.width !== width) canvas.width = width;
 
-            throw new Error("影像擷取失敗");
+            const height = Math.round(video.videoHeight * scale);
+            if (canvas.height !== height) canvas.height = height;
+
+            ctx.drawImage(
+                video,
+                0,
+                0,
+                canvas.width,
+                canvas.height
+            );
+
+            body = await new Promise(resolve => {
+
+                canvas.toBlob(
+                    resolve,
+                    "image/jpeg",
+                    0.8
+                );
+            });
+
+            if (!body) {
+
+                throw new Error("影像擷取失敗");
+            }
+
         }
 
         if (!running || currentRun !== runId) return;
 
+        const requestStarted = performance.now();
         pendingFrame = cameraPost("/api/analyze", {
             headers: {
-                "Content-Type": "image/jpeg",
+                "Content-Type": browserSample ? "application/json" : "image/jpeg",
                 ...window.ReverseFlyTraining.frameHeaders(),
                 "X-Session-ID": sessionId
             },
-            body: blob
+            body
         }, 5000);
         const result = await pendingFrame;
         if (!running || currentRun !== runId) return;
         pendingFrame = null;
-        processedCamera.src =
-            "data:image/jpeg;base64," + result.image;
-
-        processedCamera.hidden = false;
+        if (browserSample) {
+            // The preview is always local; do not replace it with a server image.
+            processedCamera.hidden = true;
+            if (performance.now() - lastPoseLog >= 5000) {
+                lastPoseLog = performance.now();
+                console.info("Browser pose", {
+                    apiMs: Math.round(performance.now() - requestStarted),
+                    captureGapMs: captureGap === null ? null : Math.round(captureGap),
+                    calibration: result.calibration?.status,
+                    quality: result.quality_status
+                });
+            }
+        } else {
+            processedCamera.src = "data:image/jpeg;base64," + result.image;
+            processedCamera.hidden = false;
+        }
 
         updateQuality(result);
 
@@ -671,6 +735,10 @@ function stopCamera(reason = "", leaving = false) {
     }
 
     video.srcObject = null;
+    if (browserPose) {
+        browserPose.close();
+        browserPose = null;
+    }
     canvas.width = canvas.height = 0;
 
     processedCamera.hidden = true;

@@ -11,6 +11,7 @@ from backend.training import measure
 from flask import Flask, render_template, request, jsonify
 
 from vision.pose_detector import PoseDetector
+from vision.browser_pose import BrowserPoseDetector
 from vision.pose_quality import PoseQualityTracker
 from vision.skeleton_drawer import draw_skeleton
 from vision.calibration import MotionCalibration, get_angles
@@ -256,7 +257,9 @@ def start_detection():
         close_detector()
 
 
-        detector = PoseDetector()
+        options = request.get_json(silent=True) if request.is_json else None
+        browser_mode = isinstance(options, dict) and options.get("mode") == "browser"
+        detector = BrowserPoseDetector() if browser_mode else PoseDetector()
 
         detector.open()
 
@@ -367,54 +370,63 @@ def analyze():
     try:
 
 
-        image_bytes = request.get_data()
+        browser_mode = isinstance(detector, BrowserPoseDetector)
+        if browser_mode:
+            if not request.is_json or len(request.get_data()) > 32 * 1024:
+                return jsonify(success=False, message="Invalid pose sample"), 400
+            try:
+                pose_frame = detector.detect(request.get_json(silent=True))
+            except ValueError:
+                return jsonify(success=False, message="Invalid pose sample"), 400
+        else:
+            image_bytes = request.get_data()
 
 
-        if not image_bytes:
+            if not image_bytes:
 
-            return jsonify({
+                return jsonify({
 
-                "success": False,
+                    "success": False,
 
-                "message": "沒有收到影像"
+                    "message": "沒有收到影像"
 
-            }), 400
-
-
-        image_array = np.frombuffer(
-
-            image_bytes,
-
-            dtype=np.uint8
-
-        )
+                }), 400
 
 
-        frame = cv2.imdecode(
+            image_array = np.frombuffer(
 
-            image_array,
+                image_bytes,
 
-            cv2.IMREAD_COLOR
+                dtype=np.uint8
 
-        )
-
-
-        if frame is None:
-
-            return jsonify({
-
-                "success": False,
-
-                "message": "無法解碼影像"
-
-            }), 400
+            )
 
 
-        # ======================
-        # 8. 人體姿態估測
-        # ======================
+            frame = cv2.imdecode(
 
-        pose_frame = detector.detect(frame)
+                image_array,
+
+                cv2.IMREAD_COLOR
+
+            )
+
+
+            if frame is None:
+
+                return jsonify({
+
+                    "success": False,
+
+                    "message": "無法解碼影像"
+
+                }), 400
+
+
+            # ======================
+            # 8. 人體姿態估測
+            # ======================
+
+            pose_frame = detector.detect(frame)
 
         timestamp = pose_frame["timestamp"]
 
@@ -546,51 +558,53 @@ def analyze():
         # 13. 繪製人體骨架
         # ======================
 
-        display_frame = draw_skeleton(
+        encoded_image = None
+        if not browser_mode:
+            display_frame = draw_skeleton(
 
-            frame,
+                frame,
 
-            pose_frame
+                pose_frame
 
-        )
-
-
-        if display_frame is None:
-
-            display_frame = frame
+            )
 
 
-        # ======================
-        # 14. 編碼影像
-        # ======================
+            if display_frame is None:
 
-        success, buffer = cv2.imencode(
-
-            ".jpg",
-
-            display_frame,
-
-            [cv2.IMWRITE_JPEG_QUALITY, 80]
-
-        )
+                display_frame = frame
 
 
-        if not success:
+            # ======================
+            # 14. 編碼影像
+            # ======================
 
-            return jsonify({
+            success, buffer = cv2.imencode(
 
-                "success": False,
+                ".jpg",
 
-                "message": "影像編碼失敗"
+                display_frame,
 
-            }), 500
+                [cv2.IMWRITE_JPEG_QUALITY, 80]
+
+            )
 
 
-        encoded_image = base64.b64encode(
+            if not success:
 
-            buffer.tobytes()
+                return jsonify({
 
-        ).decode("utf-8")
+                    "success": False,
+
+                    "message": "影像編碼失敗"
+
+                }), 500
+
+
+            encoded_image = base64.b64encode(
+
+                buffer.tobytes()
+
+            ).decode("utf-8")
 
 
         # ======================

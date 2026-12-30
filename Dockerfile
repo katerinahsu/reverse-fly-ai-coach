@@ -22,6 +22,7 @@ COPY requirements-render.txt .
 RUN pip install --no-cache-dir -r requirements-render.txt
 
 COPY . .
+RUN python scripts/install_browser_pose.py
 
 WORKDIR /app/reverse-fly-ai-coach-web
 

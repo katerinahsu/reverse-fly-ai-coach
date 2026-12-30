@@ -12,7 +12,7 @@
     <title>俯身飛鳥 AI 教練</title>
 
     <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/style.css') }}?v=member-guards-1">
+          href="{{ url_for('static', filename='css/style.css') }}?v=browser-pose-1">
 
     <script src="/static/js/site_language.js?v=fix-2026-12b" defer></script>
     <link rel="stylesheet" href="/static/css/training_theme.css?v=member-guards-1">
@@ -44,6 +44,8 @@
                 <img id="processed-camera"
                      alt="人體骨架辨識影像"
                      hidden>
+
+                <canvas id="browser-pose-overlay" hidden aria-hidden="true"></canvas>
 
                 <div class="live-label">
                     LIVE CAMERA
@@ -215,7 +217,7 @@
     </main>
 
     <script src="{{ url_for('static', filename='js/api.js') }}?v=camera-stability-1"></script>
-    <script src="{{ url_for('static', filename='js/camera.js') }}?v=camera-stability-1">
+    <script src="{{ url_for('static', filename='js/camera.js') }}?v=browser-pose-1">
     </script>
 
 
