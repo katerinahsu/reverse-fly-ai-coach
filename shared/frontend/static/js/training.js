@@ -6,7 +6,7 @@
     // ==============================
 
     const params = new URLSearchParams(window.location.search);
-    console.info("前端版本：auto-flow-v4-timer");
+    console.info("前端版本：auto-flow-v5-local-calibration-batch");
 
     function getTrainingValue(key, defaultValue, min, max) {
         const rawValue = params.get(key);
@@ -62,7 +62,8 @@
     function frameHeaders() {
         return ["active","preparing"].includes(state) && !saving ? {
             "X-Calibration": state === "preparing" ? "1" : "0",
-            "X-Workout": token, "X-Set": String(currentSet), "X-Part": String(part)
+            "X-Workout": token, "X-Set": String(currentSet), "X-Part": String(part),
+            "X-Target-Reps": String(TARGET_REPS)
         } : {};
     }
 
@@ -574,7 +575,13 @@
         const controller = new AbortController();
         let deadline;
         try {
-            if (drain && !leaving) await drain;
+            if (drain && !leaving) {
+                try { await drain; }
+                catch (error) {
+                    // Never silently present a partially acknowledged workout as complete.
+                    throw new Error("部分分析資料未確認；重試儲存只會保留後端已收到的資料", {cause: error});
+                }
+            }
             deadline = setTimeout(() => controller.abort(), 10000);
             const report = await window.ReverseFlyAPI.request(
                 "/api/live/" + token + "/finish", "POST", {
@@ -601,6 +608,7 @@
                 notice = error.status === 401 ? "登入失效，請重新登入並檢查歷史紀錄"
                     : controller.signal.aborted ? "儲存逾時，請重試儲存"
                     : error.status >= 500 ? "後端服務異常，請稍後重試儲存"
+                    : error.cause ? error.message
                     : "儲存結果未確認，請恢復連線後重試儲存";
             }
             $("feedback").textContent = [reason, notice].filter(Boolean).join("。");
@@ -610,6 +618,20 @@
             render();
         }
     }
+
+    // Network results must not refresh local pose freshness or the calibration timer.
+    window.addEventListener("browser-batch-result", event => {
+        if (saving || clock === null) return;
+        const {result: r, group, calibrating} = event.detail;
+        if (group !== currentSet) return;
+        if (state === "preparing" && calibrating) torsoReady = r.torso_ready === true;
+        if (state === "active" && !calibrating && Array.isArray(r.reps)) {
+            for (const rep of r.reps.slice(currentReps)) {
+                if (rep.set_number === currentSet) recordRep(rep);
+            }
+        }
+        render();
+    });
 
     window.addEventListener("camera-retrying", () => {
         retrying = true;
@@ -777,7 +799,7 @@
         }
 
         // 校正影格不計次。
-        if (state === "preparing" && !retrying && torsoReady && now >= prepareDeadline) {
+        if (state === "preparing" && !retrying && torsoReady && now >= prepareDeadline && (!useBrowserPose || isReady())) {
             beginFirstSet(now);
         } else if (state === "rest_done") {
             nextSet(now);

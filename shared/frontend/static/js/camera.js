@@ -129,9 +129,11 @@ const browserOverlay = document.getElementById("browser-pose-overlay");
 // Opt back into the original server path with &pose=server for comparison.
 const useBrowserPose = new URLSearchParams(location.search).get("pose") !== "server";
 let browserPose = null;
-let lastBrowserFrame = -1;
-let lastSentCapture = null;
-let lastPoseLog = 0;
+let localCalibration = null;
+let browserBatch = null;
+let lastBuffered = -Infinity;
+let lastHeartbeat = -Infinity;
+let lastLocalLog = 0;
 
 
 // ==============================
@@ -197,17 +199,24 @@ async function startCamera() {
         feedback.textContent = "請稍候";
         overlay.classList.remove("hidden");
 
+        let Batch;
         if (useBrowserPose) {
-            const {createBrowserPose} = await import("/static/js/browser_pose.js?v=1");
+            const [{createBrowserPose}, {LocalCalibration}, {PoseBatch}] = await Promise.all([
+                import("/static/js/browser_pose.js?v=2"),
+                import("/static/js/local_calibration.js?v=1"),
+                import("/static/js/pose_batch.js?v=1")
+            ]);
             const engine = await createBrowserPose();
             if (currentRun !== runId) {
                 engine.close();
                 return;
             }
             browserPose = engine;
-            lastBrowserFrame = -1;
-            lastSentCapture = null;
-            lastPoseLog = 0;
+            localCalibration = new LocalCalibration();
+            Batch = PoseBatch;
+            lastBuffered = -Infinity;
+            lastHeartbeat = performance.now();
+            lastLocalLog = 0;
         }
 
         // A stopped initialization can still allocate a server session.
@@ -238,12 +247,38 @@ async function startCamera() {
             "等待開始校正";
 
         if (browserPose) {
+            const id = sessionId;
+            browserBatch = new Batch(async (frames, headers) => {
+                const started = performance.now();
+                const response = await cameraPost("/api/analyze", {
+                    headers: {"Content-Type": "application/json", ...headers, "X-Session-ID": id},
+                    body: JSON.stringify({frames})
+                }, 15000);
+                if (response.count !== frames.length) throw new Error("分析影格數未確認");
+                console.info("Browser batch", {apiMs: Math.round(performance.now()-started),
+                    count: response.count, group: headers["X-Set"],
+                    torsoReady: response.torso_ready, bilateralReady: response.bilateral_ready, queued: browserBatch?.queue.length});
+                return response;
+            }, (result, headers) => {
+                if (!running || currentRun !== runId || !headers["X-Workout"]) return;
+                window.dispatchEvent(new CustomEvent("browser-batch-result", {
+                    detail: {result, group: Number(headers["X-Set"]),
+                        calibrating: headers["X-Calibration"] === "1"}
+                }));
+            }, error => {
+                console.error("骨架傳送未確認", error);
+                if (currentRun === runId) stopCamera("部分分析資料未確認，" + connectionMessage(error));
+            });
             browserPose.start(video, browserOverlay, error => {
                 console.error("瀏覽器姿態辨識失敗", error);
                 if (currentRun === runId) stopCamera("瀏覽器辨識失敗，請重新開始");
-            });
-        }
-        analyzeFrame(currentRun);
+            }, sample => handleBrowserSample(currentRun, sample));
+            timer = setInterval(() => {
+                if (currentRun !== runId || !browserPose) return;
+                if (performance.now() - (browserPose.latest?.capturedAt ?? browserPose.origin) > 5000)
+                    stopCamera("攝影機沒有新影格，請重新開始");
+            }, 500);
+        } else analyzeFrame(currentRun);
 
     } catch (error) {
 
@@ -263,6 +298,13 @@ async function startCamera() {
 async function startCalibration() {
 
     if (!running || calibratingRequest) return;
+
+    if (localCalibration) {
+        localCalibration.start();
+        calibrationStatus.textContent = "校正中";
+        showCalibration("請保持起始姿勢", "身體前傾，雙手自然下垂");
+        return;
+    }
 
     const currentRun = runId;
 
@@ -431,11 +473,20 @@ function updateCalibration(result) {
         calibrationStatus.textContent =
             "重新校正中";
 
+        const reason = cal.failure_reason || "";
+        const hints = [
+            ["Tracking lost", "人體追蹤中斷"],
+            ["Tracking side", "分析側改變"],
+            ["Valid ratio", "有效骨架比例不足"],
+            ["Raise change", "抬舉幅度不足"],
+            ["Raise not sustained", "抬舉維持時間不足"],
+            ["Did not confirm return", "未確認回到起始姿勢"]
+        ].filter(([key]) => reason.includes(key)).map(([, label]) => label);
         showCalibration(
             "校正未通過",
-            countdown
-                ? countdown + "後重新校正，請放下手臂"
-                : "請回到起始姿勢，準備重試"
+            [...hints, countdown
+                ? countdown + "後重新校正"
+                : "請回到起始姿勢，準備重試"].join("；")
         );
 
         return;
@@ -545,6 +596,33 @@ function updateCalibration(result) {
 // 6. 持續分析攝影機影像
 // ==============================
 
+// Local capture/calibration never waits for a remote request.
+function handleBrowserSample(currentRun, sample) {
+    if (!running || currentRun !== runId) return;
+    const result = localCalibration.update(sample.payload);
+    // Capture the training section BEFORE the local event can change it.
+    const headers = window.ReverseFlyTraining.frameHeaders();
+    if (result.gap && result.calibration.status === "WAIT_USER")
+        preparationStart = null;
+    updateQuality(result);
+    updateCalibration(result);
+    if (running && currentRun === runId) {
+        window.dispatchEvent(new CustomEvent("pose-update", {detail: result}));
+        if ((headers["X-Workout"] && sample.capturedAt-lastBuffered >= 90) ||
+                (!headers["X-Workout"] && sample.capturedAt-lastHeartbeat >= 25000)) {
+            browserBatch.enqueue(sample.payload, headers);
+            lastBuffered = lastHeartbeat = sample.capturedAt;
+        }
+    }
+    if (performance.now()-lastLocalLog >= 5000 || result.gap) {
+        lastLocalLog = performance.now();
+        console.info("Local calibration", {calibration: result.calibration.status,
+            quality: result.quality_status, gap: result.gap,
+            validSides: result.valid_sides, armAngle: result.arm_angle,
+            failure: result.calibration.failure_reason});
+    }
+}
+
 async function analyzeFrame(currentRun) {
 
     if (!running || currentRun !== runId) return;
@@ -554,76 +632,21 @@ async function analyzeFrame(currentRun) {
 
     try {
 
-        let body;
-        let browserSample = null;
-        let captureGap = null;
-        if (browserPose) {
-            const sample = browserPose.latest;
-            if (!sample || performance.now() - sample.capturedAt > 500) {
-                if (performance.now() - (sample?.capturedAt ?? browserPose.origin) > 2000) {
-                    throw new Error("攝影機暫時沒有新影格");
-                }
-                return;
-            }
-            if (sample.payload.frame_id <= lastBrowserFrame) return;
-            browserSample = sample;
-            lastBrowserFrame = sample.payload.frame_id;
-            captureGap = lastSentCapture === null ? null :
-                sample.capturedAt - lastSentCapture;
-            lastSentCapture = sample.capturedAt;
-            body = JSON.stringify(sample.payload);
-        } else {
-            if (
-                video.videoWidth === 0
-                || video.videoHeight === 0
-            ) throw new Error("攝影機沒有提供影像");
-
-            const scale = Math.min(
-
-                1,
-
-                768 / Math.max(
-                    video.videoWidth,
-                    video.videoHeight
-                )
-            );
-
-            const width = Math.round(video.videoWidth * scale);
-            if (canvas.width !== width) canvas.width = width;
-
-            const height = Math.round(video.videoHeight * scale);
-            if (canvas.height !== height) canvas.height = height;
-
-            ctx.drawImage(
-                video,
-                0,
-                0,
-                canvas.width,
-                canvas.height
-            );
-
-            body = await new Promise(resolve => {
-
-                canvas.toBlob(
-                    resolve,
-                    "image/jpeg",
-                    0.8
-                );
-            });
-
-            if (!body) {
-
-                throw new Error("影像擷取失敗");
-            }
-
-        }
+        if (!video.videoWidth || !video.videoHeight) throw new Error("攝影機沒有提供影像");
+        const scale = Math.min(1, 768 / Math.max(video.videoWidth, video.videoHeight));
+        const width = Math.round(video.videoWidth * scale);
+        const height = Math.round(video.videoHeight * scale);
+        if (canvas.width !== width) canvas.width = width;
+        if (canvas.height !== height) canvas.height = height;
+        ctx.drawImage(video, 0, 0, width, height);
+        const body = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.8));
+        if (!body) throw new Error("影像擷取失敗");
 
         if (!running || currentRun !== runId) return;
 
-        const requestStarted = performance.now();
         pendingFrame = cameraPost("/api/analyze", {
             headers: {
-                "Content-Type": browserSample ? "application/json" : "image/jpeg",
+                "Content-Type": "image/jpeg",
                 ...window.ReverseFlyTraining.frameHeaders(),
                 "X-Session-ID": sessionId
             },
@@ -632,22 +655,8 @@ async function analyzeFrame(currentRun) {
         const result = await pendingFrame;
         if (!running || currentRun !== runId) return;
         pendingFrame = null;
-        if (browserSample) {
-            // The preview is always local; do not replace it with a server image.
-            processedCamera.hidden = true;
-            if (performance.now() - lastPoseLog >= 5000) {
-                lastPoseLog = performance.now();
-                console.info("Browser pose", {
-                    apiMs: Math.round(performance.now() - requestStarted),
-                    captureGapMs: captureGap === null ? null : Math.round(captureGap),
-                    calibration: result.calibration?.status,
-                    quality: result.quality_status
-                });
-            }
-        } else {
-            processedCamera.src = "data:image/jpeg;base64," + result.image;
-            processedCamera.hidden = false;
-        }
+        processedCamera.src = "data:image/jpeg;base64," + result.image;
+        processedCamera.hidden = false;
 
         updateQuality(result);
 
@@ -719,6 +728,7 @@ function stopCamera(reason = "", leaving = false) {
     autoCalibrationStarted = false;
 
     clearTimeout(timer);
+    clearInterval(timer);
     timer = null;
 
     const oldSession = sessionId;
@@ -739,6 +749,9 @@ function stopCamera(reason = "", leaving = false) {
         browserPose.close();
         browserPose = null;
     }
+    const stoppedBatch = browserBatch;
+    browserBatch = null;
+    localCalibration = null;
     canvas.width = canvas.height = 0;
 
     processedCamera.hidden = true;
@@ -772,17 +785,25 @@ function stopCamera(reason = "", leaving = false) {
         statusText.textContent = "攝影機已停止";
         feedback.textContent = reason;
     }
-    // Release tracks immediately. Drain at most the one bounded in-flight
-    // frame before finish so a completed rep is not lost on manual stop.
-    const drain = pendingFrame?.catch(() => null) ?? Promise.resolve();
+    // Release tracks immediately; drain queued samples before the final save.
+    const drain = stoppedBatch ? stoppedBatch.finish({discard: leaving}) :
+        (pendingFrame?.catch(() => null) ?? Promise.resolve());
     pendingFrame = null;
+    let completion = closing;
     if (oldSession) {
         const token = window.ReverseFlyTraining.currentToken();
         const release = () => closeSession(oldSession, token);
-        closing = leaving ? release() : drain.then(release);
+        if (leaving) {
+            drain.catch(() => {});
+            completion = release();
+        } else {
+            completion = drain.finally(release);
+        }
     }
+    // Allow a later session to initialize even after an unconfirmed batch.
+    closing = completion.catch(() => {});
     window.dispatchEvent(new CustomEvent("camera-stopped", {
-        detail: {drain: closing, leaving, reason}
+        detail: {drain: completion, leaving, reason}
     }));
 }
 

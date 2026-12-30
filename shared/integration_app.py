@@ -129,7 +129,8 @@ async def vision_request(request, path):
             token = str(UUID(request.headers["X-Workout"]))
             group = int(request.headers["X-Set"])
             part = int(request.headers["X-Part"])
-            if not (1 <= group <= 10 and part >= 0):
+            target_reps = int(request.headers.get("X-Target-Reps", "50"))
+            if not (1 <= group <= 10 and part >= 0 and 1 <= target_reps <= 50):
                 raise ValueError
     except (KeyError, ValueError, ValidationError):
         raise HTTPException(422, "請檢查訓練設定與重量")
@@ -159,8 +160,18 @@ async def vision_request(request, path):
                 return JSONResponse(data, headers={"Cache-Control":"private, no-store"})
             if result.status_code == 200 and path == "/api/analyze":
                 data = result.get_json()
+                calibrating = request.headers.get("X-Calibration") == "1"
+                if "frames" in data:
+                    # Same capture-time training section for every sample.
+                    frames = data["frames"]
+                    for frame in frames:
+                        if request.headers.get("X-Workout"):
+                            reports.live_frame(uid, token, group, part, frame, calibrating,
+                                               target_reps=target_reps)
+                        frame.pop("measurement", None)
+                    return JSONResponse({"success": True, "count": len(frames), **frames[-1]})
                 if request.headers.get("X-Workout"):
-                    reports.live_frame(uid, token, group, part, data, request.headers.get("X-Calibration") == "1")
+                    reports.live_frame(uid, token, group, part, data, calibrating)
                 data.pop("measurement", None)
                 return JSONResponse(data)
             return Response(result.data, status_code=result.status_code,

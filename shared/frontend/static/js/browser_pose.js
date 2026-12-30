@@ -43,11 +43,12 @@ class BrowserPose {
         this.callback = null;
     }
 
-    start(video, canvas, onError) {
+    start(video, canvas, onError, onSample = () => {}) {
         this.video = video;
         this.canvas = canvas;
         this.origin = performance.now();
         this.onError = onError;
+        this.onSample = onSample;
         canvas.hidden = false;
         this.schedule();
     }
@@ -93,6 +94,7 @@ class BrowserPose {
                     }
                 };
                 this.draw(points);
+                this.onSample(this.latest);
             }
             this.schedule();
         } catch (error) {

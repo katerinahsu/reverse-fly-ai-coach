@@ -93,7 +93,7 @@ def save(uid, token, source, plan, result):
     return sid
 
 
-def live_frame(uid, token, group, part, data, calibrating=False):
+def live_frame(uid, token, group, part, data, calibrating=False, target_reps=None):
     with lock:
         now = monotonic()
         for key in list(active):
@@ -116,7 +116,12 @@ def live_frame(uid, token, group, part, data, calibrating=False):
             workout.calibration.add(measurement,data["timestamp"])
             data.update(torso_ready=workout.calibration.ready, calibration_set=group)
             return
-        workout.feed(measurement,data['timestamp'],(group,part))
+        remaining = None if target_reps is None else target_reps - sum(
+            r['set_number'] == group for r in workout.reps)
+        if remaining is None:
+            workout.feed(measurement,data['timestamp'],(group,part))
+        elif remaining > 0:
+            workout.feed(measurement,data['timestamp'],(group,part),max_reps=remaining)
         data['reps'] = [r for r in workout.reps if r['set_number']==group]
 
 

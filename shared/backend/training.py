@@ -62,7 +62,7 @@ class Workout:
         self.segment = self.readable = 0
         self.low, self.high = 90., 0.
 
-    def feed(self, row, timestamp, section=(1, 0)):
+    def feed(self, row, timestamp, section=(1, 0), *, max_reps=None):
         if self.last is not None and timestamp <= self.last:
             return
         if self.origin is None:
@@ -105,7 +105,7 @@ class Workout:
         found = score_recording(self.cycle, target_lift=self.target_lift)['reps']
         if not found:
             return
-        for rep in found:
+        for rep in (found if max_reps is None else found[:max_reps]):
             # Use the same nearest sample as score_peak, including its legacy fallback.
             peak = min(self.cycle, key=lambda row: abs(row['time_seconds'] - rep['peak']))
             rep['peak_angle_definition'] = HORIZONTAL_ANGLE if 'horizontal' in peak else COUNT_ANGLE

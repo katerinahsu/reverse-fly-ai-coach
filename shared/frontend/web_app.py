@@ -3,6 +3,7 @@ import base64
 import atexit
 import uuid
 import math
+from copy import copy
 
 import cv2
 import numpy as np
@@ -372,10 +373,30 @@ def analyze():
 
         browser_mode = isinstance(detector, BrowserPoseDetector)
         if browser_mode:
-            if not request.is_json or len(request.get_data()) > 32 * 1024:
+            if not request.is_json or len(request.get_data()) > 512 * 1024:
+                return jsonify(success=False, message="Invalid pose sample"), 400
+            payload = request.get_json(silent=True)
+            if isinstance(payload, dict) and set(payload) == {"frames"}:
+                samples = payload["frames"]
+                if not isinstance(samples, list) or not 1 <= len(samples) <= 32:
+                    return jsonify(success=False, message="Invalid pose batch"), 400
+                # Validate the whole batch before changing the detector sequence.
+                candidate = copy(detector)
+                try:
+                    batch = [candidate.detect(sample) for sample in samples]
+                except ValueError:
+                    return jsonify(success=False, message="Invalid pose batch"), 400
+                frames = [{"frame_id": sample["frame_id"],
+                           "timestamp": sample["timestamp"],
+                           "measurement": measure(sample),
+                           "detected": sample["detected"]} for sample in batch]
+                detector.last_frame_id = candidate.last_frame_id
+                detector.last_timestamp_ms = candidate.last_timestamp_ms
+                return jsonify(success=True, frames=frames)
+            if len(request.get_data()) > 32 * 1024:
                 return jsonify(success=False, message="Invalid pose sample"), 400
             try:
-                pose_frame = detector.detect(request.get_json(silent=True))
+                pose_frame = detector.detect(payload)
             except ValueError:
                 return jsonify(success=False, message="Invalid pose sample"), 400
         else:
