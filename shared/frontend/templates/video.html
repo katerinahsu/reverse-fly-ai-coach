@@ -11,13 +11,13 @@
 <body>
 <main class="video-container">
     <header class="video-header"><h1>影片動作分析</h1><p>Video Motion Analysis</p></header>
-    <p class="video-notice" role="status">開始分析後，影片會送到本機伺服器，處理完即刪除。預設僅測試。勾選儲存且有完成動作時，才會將重量、角度和評分寫入歷史紀錄。</p>
+    <p class="video-notice" role="status">開始分析後，影片會上傳至伺服器進行分析，暫存影片於處理完畢後刪除。預設不儲存分析紀錄。勾選儲存且有完成動作時，才會將重量、角度和評分寫入歷史紀錄。</p>
     <section class="video-card" aria-labelledby="video-select-title">
         <h2 id="video-select-title">選擇訓練影片</h2>
         <div id="video-drop" class="video-drop">
             <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5" stroke-linecap="round" stroke-linejoin="round"/></svg>
             <strong>選擇或拖曳影片至此</strong>
-            <p>MP4、MOV、AVI、WebM；100 MB 以內、建議一組動作且不超過 2 分鐘。</p>
+            <p id="video-limit-note">MP4、MOV、AVI、WebM；100 MB 以內、建議一組動作且不超過 2 分鐘。</p>
             <button id="video-choose" class="video-primary" type="button">選擇影片</button>
             <input id="video-file" type="file" accept=".mp4,.mov,.avi,.webm" hidden>
         </div>

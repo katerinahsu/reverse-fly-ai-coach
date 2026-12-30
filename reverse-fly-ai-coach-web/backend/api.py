@@ -3,6 +3,7 @@
 import atexit
 import base64
 import math
+import os
 import uuid
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -244,7 +245,8 @@ def stop_detection():
     return jsonify({"success": True})
 
 
-MAX_FILE_BYTES = 100 * 1024 * 1024
+MAX_FILE_MB = 20 if os.getenv("RENDER") == "true" else 100
+MAX_FILE_BYTES = MAX_FILE_MB * 1024 * 1024
 
 
 VIDEO_EXTENSIONS = {".mp4", ".mov", ".avi", ".webm"}
@@ -271,7 +273,7 @@ def upload_video():
             analyze = current_app.config.get("RECORDING_ANALYZER", analyze_recording)
             return jsonify(analyze(filename))
     except RequestEntityTooLarge:
-        return jsonify(error="影片檔案大小上限為 100 MB。"), 413
+        return jsonify(error=f"影片檔案大小上限為 {MAX_FILE_MB} MB。"), 413
     except InvalidVideo as error:
         return jsonify(error=str(error)), 422
     except (OSError, RuntimeError, ValueError):

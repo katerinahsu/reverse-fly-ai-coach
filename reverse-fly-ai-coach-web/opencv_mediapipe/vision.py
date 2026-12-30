@@ -3,6 +3,7 @@
 from pathlib import Path
 import math
 import time
+import os
 
 import cv2
 import mediapipe as mp
@@ -187,31 +188,99 @@ def iter_pose_frames(path, *, max_duration_ms):
     detector = PoseDetector()
     frame_index = 0
     previous_ms = -1
+    is_render = os.getenv("RENDER") == "true"
+
     try:
         if not capture.isOpened():
-            raise InvalidVideo("無法開啟影片。請確認檔案能正常播放。")
+            raise InvalidVideo(
+                "無法開啟影片。請確認檔案能正常播放。"
+            )
 
         fps = capture.get(cv2.CAP_PROP_FPS)
-        frame_ms = 1000 / fps if math.isfinite(fps) and fps > 0 else 1000 / 30
+
+        if is_render:
+            width = capture.get(cv2.CAP_PROP_FRAME_WIDTH)
+            height = capture.get(cv2.CAP_PROP_FRAME_HEIGHT)
+
+            if (
+                not all(
+                    math.isfinite(v) and 0 < v <= 1920
+                    for v in (width, height)
+                )
+                or width * height > 2073600
+            ):
+                raise InvalidVideo(
+                    "展示版僅支援 1080p 以下影片，請降低解析度後再上傳。"
+                )
+
+            if not math.isfinite(fps) or not (0 < fps <= 60):
+                raise InvalidVideo(
+                    "展示版僅支援有效影格率且不超過 60 FPS 的影片。"
+                )
+
+        frame_ms = (
+            1000 / fps
+            if math.isfinite(fps) and fps > 0
+            else 1000 / 30
+        )
+
         ok, frame = capture.read()
+
         if not ok:
             raise InvalidVideo("影片中沒有可讀取的影格。")
+
         detector.open()
 
         while ok:
-            position = capture.get(cv2.CAP_PROP_POS_MSEC)
-            if not math.isfinite(position) or round(position) <= previous_ms:
-                position = max(frame_index * frame_ms, previous_ms + 1)
-            timestamp_ms = round(position)
-            if timestamp_ms > max_duration_ms:
-                raise InvalidVideo("影片超過 2 分鐘，請剪成單組動作後再上傳。")
+            if is_render:
+                height, width = frame.shape[:2]
 
-            yield detector.detect(frame, timestamp_ms=timestamp_ms)
+                if (
+                    width > 1920
+                    or height > 1920
+                    or width * height > 2073600
+                ):
+                    raise InvalidVideo(
+                        "影片影格解析度超過展示版限制。"
+                    )
+
+                if frame_index >= 1800:
+                    raise InvalidVideo(
+                        "影片影格數過多，請縮短影片後再上傳。"
+                    )
+
+            position = capture.get(cv2.CAP_PROP_POS_MSEC)
+
+            if (
+                not math.isfinite(position)
+                or round(position) <= previous_ms
+            ):
+                position = max(
+                    frame_index * frame_ms,
+                    previous_ms + 1
+                )
+
+            timestamp_ms = round(position)
+
+            if timestamp_ms > max_duration_ms:
+                raise InvalidVideo(
+                    f"影片超過 {max_duration_ms // 1000} 秒，請剪成單組動作後再上傳。"
+                )
+
+            yield detector.detect(
+                frame,
+                timestamp_ms=timestamp_ms
+            )
+
             frame_index += 1
             previous_ms = timestamp_ms
             ok, frame = capture.read()
+
     except cv2.error as error:
-        raise InvalidVideo("無法解碼影片。請換一個檔案或轉成 MP4 後重試。") from error
+        raise InvalidVideo(
+            "無法解碼影片。請換一個檔案或轉成 MP4 後重試。"
+        ) from error
+
     finally:
         capture.release()
         detector.close()

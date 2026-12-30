@@ -3,7 +3,15 @@
     const $ = id => document.getElementById(id);
     const input = $('video-file'), preview = $('video-preview'), drop = $('video-drop');
     const selected = $('video-selected'), status = $('video-status');
-    const maxBytes = 100 * 1024 * 1024, maxSeconds = 120;
+    const isRender = window.location.hostname.endsWith(".onrender.com");
+    const maxMB = isRender ? 20 : 100;
+    const maxBytes = maxMB * 1024 * 1024;
+    const maxSeconds = isRender ? 30 : 120;
+
+        if (isRender) {
+            $("video-limit-note").textContent =
+            "MP4、MOV、AVI、WebM；20 MB 以內、建議一組動作且不超過 30 秒。";
+        }
     const note = $('threshold-note');
     function showCriteria(rules) {
         note.textContent = `雙側手肘內夾角 ${rules.elbow_min}–${rules.elbow_max}°（屈曲 ${180-rules.elbow_max}–${180-rules.elbow_min}°），站姿俯身雙側水平外展 ${rules.lift_min}–${rules.rules.upper_arm.max}°。建議片頭雙臂垂下並穩定俯身 2 秒。軀幹持續偏移會限制分級。四項各占 25%，有疑慮最高為可以，單項不合格則整下不合格。理想與可以計入合格，有疑慮與不合格不計入合格。無法評估的次數不列入合格率。`;
@@ -47,7 +55,10 @@
         clear();
         if (!file) { message('尚未選擇影片。'); return; }
         if (!/\.(mp4|mov|avi|webm)$/i.test(file.name)) { message('請選擇 MP4、MOV、AVI 或 WebM 影片。', true); return; }
-        if (file.size === 0 || file.size > maxBytes) { message('影片不可為空檔，單檔上限 100 MB。', true); return; }
+        if (file.size === 0 || file.size > maxBytes) {
+            message(`影片不可為空檔，單檔上限 ${maxMB} MB。`, true);
+            return;
+        }
         activeFile = file;
         uploadId = crypto.randomUUID();
         submit.disabled = false;
@@ -61,8 +72,16 @@
     preview.addEventListener('loadedmetadata', () => {
         if (!activeFile || preview.getAttribute('src') !== objectURL) return;
         if (Number.isFinite(preview.duration) && preview.duration > maxSeconds) {
-            clear(); message('影片超過 2 分鐘，請剪輯後重新選擇。', true); return;
+            clear();
+            message(
+                isRender
+                    ? '影片超過 30 秒，請剪輯後重新選擇。'
+                    : '影片超過 2 分鐘，請剪輯後重新選擇。',
+                true
+            );
+        return;
         }
+
         if (!Number.isFinite(preview.duration)) { message('無法確認影片長度；目前只能預覽，尚未分析。', true); return; }
         message(`已選擇影片，長度 ${preview.duration.toFixed(1)} 秒；尚未上傳或分析。`);
     });

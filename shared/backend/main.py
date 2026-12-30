@@ -1,3 +1,4 @@
+from render_auth_guard import RenderAuthGuard
 import os
 
 from fastapi import Request
@@ -28,7 +29,13 @@ app = FastAPI(
     description="俯身飛鳥 AI 教練後端",
     version="1.0.0"
 )
+
+IS_RENDER = os.getenv("RENDER") == "true"
 SESSION_SECRET = os.environ["SESSION_SECRET"]
+
+# Render 使用暫存資料庫，服務重新啟動後使舊 Session 失效
+if IS_RENDER:
+    SESSION_SECRET += ":" + os.urandom(32).hex()
 
 app.add_middleware(
     SessionMiddleware,
@@ -36,8 +43,11 @@ app.add_middleware(
     session_cookie="reverse_fly_integrated",
     max_age=3600,
     same_site="lax",
-    https_only=False
+    https_only=IS_RENDER
 )
+
+if IS_RENDER:
+    app.add_middleware(RenderAuthGuard)
 
 
 class RegisterRequest(BaseModel):
@@ -78,8 +88,12 @@ def register(request: RegisterRequest):
         ) from exc
 
 class LoginRequest(BaseModel):
-    username: str
-    password: str
+    username: str = Field(
+        max_length=30 if IS_RENDER else None
+    )
+    password: str = Field(
+        max_length=1024 if IS_RENDER else None
+    )
 
 
 

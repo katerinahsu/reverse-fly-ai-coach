@@ -1,5 +1,5 @@
-
 import os
+import asyncio
 from pathlib import Path
 from uuid import UUID, uuid4
 from pydantic import ValidationError
@@ -10,13 +10,22 @@ from backend.training import recording
 from threading import Lock
 from starlette.concurrency import run_in_threadpool
 from werkzeug.test import Client
-from web_app import app as vision
+from web_app import app as vision, close_detector
+from render_guard import RenderVisionGuard
 from backend.api import upload_video
 
 vision.config["RECORDING_ANALYZER"] = recording
 vision.add_url_rule("/api/analyze-video", view_func=upload_video, methods=["POST"])
 camera_lock = Lock()
 video_lock = Lock()
+
+IS_RENDER = os.getenv("RENDER") == "true"
+render_guard = RenderVisionGuard()
+
+
+def close_render_camera():
+    with camera_lock:
+        close_detector()
 
 from fastapi import Request, HTTPException
 from fastapi.responses import (
@@ -85,12 +94,29 @@ async def vision_request(request, path):
         if values and values not in (["true"], ["false"]):
             raise HTTPException(422, "save 只能指定一次，且必須是 true 或 false")
         save_video = values == ["true"]
-    limit = (101 if video else 2) * 1024 * 1024
+    video_limit_mb = 20 if IS_RENDER else 100
+    limit = (video_limit_mb + 1 if video else 2) * 1024 * 1024
     body = bytearray()
-    async for chunk in request.stream():
-        if len(body) + len(chunk) > limit:
-            raise HTTPException(413, "影片上限 100 MB，單張影像上限 2 MB")
-        body.extend(chunk)
+
+    async def read_body():
+        async for chunk in request.stream():
+            if len(body) + len(chunk) > limit:
+                raise HTTPException(
+                    413,
+                    f"影片上傳請求上限 {video_limit_mb + 1} MB（含表單資料），單張影像上限 2 MB"
+                )
+            body.extend(chunk)
+
+    if IS_RENDER:
+        try:
+            await asyncio.wait_for(
+                read_body(),
+                timeout=60 if video else 10
+            )
+        except asyncio.TimeoutError:
+            raise HTTPException(408, "影像上傳逾時，請重新操作")
+    else:
+        await read_body()
     headers = {key: request.headers[key] for key in ("Content-Type", "X-Session-ID")
                if key in request.headers}
 
@@ -181,6 +207,14 @@ async def vision_api(action: str, request: Request):
         raise HTTPException(
             status_code=401,
             detail="請先登入帳號"
+        )
+
+    if IS_RENDER:
+        return await render_guard.run(
+            request,
+            action,
+            vision_request,
+            close_render_camera
         )
 
     return await vision_request(

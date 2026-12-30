@@ -18,6 +18,14 @@
         demoNotice.hidden = false;
     }
 
+    const renderNotice = $("render-notice");
+    if (
+        window.location.hostname.endsWith(".onrender.com")
+        && renderNotice
+    ) {
+        renderNotice.hidden = false;
+    }
+
     // ==============================
     // 2. 一般錯誤提示
     // ==============================

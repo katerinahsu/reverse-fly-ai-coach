@@ -3,6 +3,7 @@
 from bisect import bisect_left
 from contextlib import closing
 import math
+import os
 import statistics
 from math import asin, degrees, dist, sqrt
 
@@ -403,7 +404,9 @@ def score_recording(rows, *, target_lift=TARGET_LIFT):
     }
 
 
-MAX_DURATION_MS = 120_000
+MAX_DURATION_MS = (
+    30_000 if os.getenv("RENDER") == "true" else 120_000
+)
 
 
 def analyze_recording(path):

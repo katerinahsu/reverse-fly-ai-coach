@@ -8,6 +8,7 @@ from threading import RLock
 from time import monotonic
 from uuid import UUID
 import zlib
+import os
 
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
@@ -23,6 +24,11 @@ from fastapi.responses import JSONResponse
 router = APIRouter()
 lock = RLock()
 active = {}
+IS_RENDER = os.getenv("RENDER") == "true"
+
+MAX_ACTIVE_WORKOUTS = 4 if IS_RENDER else 32
+MAX_WORKOUT_SAMPLES = 6000 if IS_RENDER else 100000
+WORKOUT_IDLE_TIMEOUT = 600 if IS_RENDER else 3600
 
 
 class Plan(BaseModel):
@@ -91,13 +97,13 @@ def live_frame(uid, token, group, part, data, calibrating=False):
     with lock:
         now = monotonic()
         for key in list(active):
-            if now-active[key][0]>3600:
+            if now-active[key][0]>WORKOUT_IDLE_TIMEOUT:
                 del active[key]
         key = (uid, token)
-        if key not in active and len(active)>=32:
+        if key not in active and len(active)>=MAX_ACTIVE_WORKOUTS:
             raise HTTPException(429,'同時訓練數過多')
         workout = active.get(key,(None,None))[1] or Workout()
-        if len(workout.samples)>=100000:
+        if len(workout.samples)>=MAX_WORKOUT_SAMPLES:
             raise HTTPException(413,'請先結束並儲存本次訓練')
         active[key] = (now,workout)
         measurement = data.pop('measurement',None)

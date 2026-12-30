@@ -62,10 +62,24 @@ let closing = Promise.resolve();
 const BACKOFF = [500, 1500];
 
 function connectionMessage(error) {
-    if (error.status === 401) return "登入已過期，請重新登入";
-    if (error.status === 409) return "辨識工作階段已失效，請重新開始訓練";
-    if (error.status >= 500) return "分析服務異常，請稍後重新開始訓練";
-    if (error.name === "TimeoutError") return "分析服務逾時，請確認連線後重新開始";
+    if (error.status === 401)
+        return "登入已過期，請重新登入";
+
+    if (error.status === 409)
+        return "辨識工作階段已失效，請重新開始訓練";
+
+    if (error.status === 423)
+        return "辨識服務目前使用中，請稍後再試";
+
+    if (error.status === 408)
+        return "影像上傳逾時，請重新開啟攝影機";
+
+    if (error.status >= 500)
+        return "分析服務異常，請稍後重新開始訓練";
+
+    if (error.name === "TimeoutError")
+        return "分析服務逾時，請確認連線後重新開始";
+
     return error.message || "請檢查攝影機與後端連線";
 }
 
