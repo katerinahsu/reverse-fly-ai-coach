@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>影片動作分析｜俯身飛鳥 AI 教練</title>
     <link rel="stylesheet" href="/static/css/common.css?v=member-guards-1">
-    <link rel="stylesheet" href="/static/css/video.css?v=member-guards-1">
-    <script src="/static/js/site_language.js?v=fix-2026-12b" defer></script>
+    <link rel="stylesheet" href="/static/css/video.css?v=inline-replay-1">
+    <script src="/static/js/site_language.js?v=ui-polish-1" defer></script>
 </head>
 <body>
 <main class="video-container">
@@ -32,10 +32,35 @@
     <section class="video-card" aria-labelledby="video-info-title">
         <h2 id="video-info-title">訓練資訊（選填）</h2>
         <div class="video-fields">
-            <label>單手啞鈴重量（kg）<input id="video-weight" type="number" min="0" max="100" step="0.1" placeholder="未填代表未知，0 代表徒手"></label>
-            <label>目標組數<input id="video-sets" type="number" min="1" max="10" step="1" placeholder="例如 1"></label>
-            <label>每組目標次數<input id="video-reps" type="number" min="1" max="50" step="1" placeholder="例如 12"></label>
+            <div class="video-field-card video-field-blue">
+                <label for="video-sets">目標組數</label>
+                <div class="video-field-controls">
+                    <button type="button" data-target="video-sets" data-change="-1" aria-label="減少目標組數">−</button>
+                    <input id="video-sets" type="number" min="1" max="10" step="1" placeholder="—">
+                    <span>組</span>
+                    <button type="button" data-target="video-sets" data-change="1" aria-label="增加目標組數">+</button>
+                </div>
+            </div>
+            <div class="video-field-card video-field-yellow">
+                <label for="video-reps">每組目標次數</label>
+                <div class="video-field-controls">
+                    <button type="button" data-target="video-reps" data-change="-1" aria-label="減少每組目標次數">−</button>
+                    <input id="video-reps" type="number" min="1" max="50" step="1" placeholder="—">
+                    <span>下</span>
+                    <button type="button" data-target="video-reps" data-change="1" aria-label="增加每組目標次數">+</button>
+                </div>
+            </div>
+            <div class="video-field-card video-field-yellow video-field-weight">
+                <label for="video-weight">單手啞鈴重量</label>
+                <div class="video-field-controls">
+                    <button type="button" data-target="video-weight" data-change="-0.5" aria-label="減少單手啞鈴重量">−</button>
+                    <input id="video-weight" type="number" min="0" max="100" step="0.1" placeholder="—">
+                    <span>kg</span>
+                    <button type="button" data-target="video-weight" data-change="0.5" aria-label="增加單手啞鈴重量">+</button>
+                </div>
+            </div>
         </div>
+        <p class="video-note">欄位可留空；重量未填代表未知，0 代表徒手。</p>
         <p class="video-note">目標組數只是你的計畫，一段影片會當作一組來分析。</p>
     </section>
     <section class="video-card">
@@ -54,7 +79,7 @@
                 </div>
                 <strong id="pass-rate"></strong>
             </div>
-            <button type="button" class="video-primary" style="margin-top:16px" id="watch-sync" hidden>查看真人疊圖與 3D 回放 ›</button>
+            <button type="button" class="video-primary" style="margin-top:16px" id="watch-sync" aria-controls="video-replay" aria-expanded="false" hidden>查看真人疊圖與 3D 回放 ›</button>
             <a class="video-back" id="open-report" hidden>查看完整報告・角速度與小波分析 →</a>
             <p id="empty-results" hidden></p>
             <div id="rep-table-container" class="video-table-wrapper">
@@ -74,8 +99,16 @@
                 </table>
             </div>
         </section>
+    <section id="video-replay" class="video-card" aria-labelledby="video-replay-title" hidden>
+        <div class="video-replay-header">
+            <h2 id="video-replay-title">動作回放</h2>
+            <button id="close-replay" class="video-secondary" type="button">收合回放</button>
+        </div>
+        <p id="replay-status" class="video-status" role="status" hidden></p>
+        <div id="replay-frame-host"></div>
+    </section>
     <a class="video-back" href="/home">← 返回首頁</a>
 </main>
-<script src="/static/js/video.js?v=member-guards-1"></script>
+<script src="/static/js/video.js?v=inline-replay-1"></script>
 </body>
 </html>

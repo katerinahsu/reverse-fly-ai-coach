@@ -1,0 +1,179 @@
+/* Motion review shares the existing site palette; pose/status colors retain their meaning. */
+body {
+    font-size: 16px;
+    line-height: 1.6;
+    font-variant-numeric: tabular-nums;
+    --line: var(--border);
+    --mint: #08765e;
+    --blue: #265e95;
+    --red: #af3929;
+}
+/* Match the history page's container and title exactly. */
+.motion-container { width: 100%; max-width: 1000px; margin: 0 auto; padding: 24px; }
+@media(min-width:1000px) { .motion-container { max-width: 1100px; } }
+.motion-header { padding-bottom: 18px; margin-bottom: 24px; border-bottom: 2px solid var(--pink); }
+.motion-header h1 { color: var(--green); font-size: 30px; }
+.motion-header p { color: var(--muted); }
+.row, .spread, nav, .tools, .buttons { display: flex; align-items: center; gap: 10px; }
+.spread { justify-content: space-between; }
+small, .sub, footer { color: var(--muted); font-size: 13px; }
+h2 { color: var(--green); font-size: 22px; }
+.title { margin-bottom: 18px; flex-wrap: wrap; gap: 14px; }
+button, select {
+    color: var(--green);
+    border: 1px solid var(--line);
+    background: var(--white);
+    border-radius: 10px;
+    font: inherit;
+    font-size: 14px;
+    padding: 8px 14px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+button:not(:disabled):hover, select:hover { border-color: var(--green); }
+button.active { color: var(--white); background: var(--green); font-weight: 700; border-color: var(--green); }
+/* Use the same pill controls as history chart filters. */
+nav { flex-wrap: wrap; gap: 8px; }
+nav button { border: 0; border-radius: 24px; padding: 9px 18px; background: #E6E1DD; color: var(--muted); }
+nav button.active { color: var(--white); background: var(--green); }
+/* White containers and pastel statistics follow history cards. */
+.layout { display: grid; grid-template-columns: minmax(0,1fr); gap: 20px; }
+.panel, .rep-card, .assessment-card { min-width: 0; border: 1px solid var(--line); border-radius: 22px; background: var(--white); padding: 24px; overflow: hidden; }
+#stage { position: relative; background: var(--light-green); height: clamp(340px,48vh,520px); }
+canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+canvas:active { cursor: grabbing; }
+.legend, .hint, .divide { position: absolute; pointer-events: none; }
+.legend { inset: 17px 0 auto; display: flex; justify-content: space-around; align-items: center; font-weight: 600; font-size: 14px; }
+.legend span { display: flex; gap: 8px; align-items: center; }
+.legend span:before, .dot { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
+.me { color: var(--blue); }
+.ref { color: var(--mint); }
+.bad { color: var(--red); }
+.warn { color: #935100; }
+.hint { bottom: 12px; left: 16px; right: 16px; text-align: center; color: var(--muted); font-size: 12px; }
+.divide { width: 1px; left: 50%; top: 14%; bottom: 13%; background: linear-gradient(transparent,#9eb6c6,transparent); }
+.overlay .legend { justify-content: center; gap: 28px; }
+.overlay .divide { display: none; }
+.controls { padding: 16px 0 0; }
+input { accent-color: var(--green); cursor: pointer; min-width: 0; margin: 0; }
+#seek { width: 100%; }
+.time { font: 13px ui-monospace, monospace; color: var(--muted); white-space: nowrap; }
+.tools { flex-wrap: wrap; justify-content: space-between; margin-top: 15px; }
+.buttons { gap: 6px; flex-wrap: wrap; }
+.tools button, .tools select { padding: 7px 11px; font-size: 13px; }
+#play { background: var(--green); color: var(--white); border-color: var(--green); font-weight: bold; min-width: 77px; }
+#play:hover { background: var(--dark-green); }
+#verdict { padding: 4px 8px; border-radius: 8px; font-weight: 700; }
+#verdict.ref { background: #e5f5ef; }
+#verdict.me { background: var(--light-green); }
+#verdict.warn { background: var(--light-pink); }
+#verdict.bad { background: #fae8e3; }
+.score { font-size: 46px; line-height: 1.2; font-weight: bold; color: var(--green); }
+.metric { margin: 18px 0 16px; padding: 26px; background: var(--light-green); border-radius: 24px; }
+.metric > div { margin: 6px 0; }
+.assessment-stats { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+.stat { min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; border-radius: 18px; padding: 22px 12px; text-align: center; background: var(--light-pink); color: var(--muted); font-size: 14px; }
+.stat:nth-child(2), .stat:nth-child(3) { background: var(--light-green); }
+.stat strong { display: block; font-size: 25px; line-height: 1.35; color: var(--green); overflow-wrap: anywhere; }
+.stat strong.bad { color: var(--red); }
+.stat strong.warn { color: #935100; }
+.stat strong.ref { color: var(--mint); }
+.stat strong.me { color: var(--blue); }
+#guide-target { display: block; margin-top: 10px; }
+.note { background: var(--light-pink); border-radius: 18px; padding: 16px; margin-top: 15px; font-size: 14px; line-height: 1.65; }
+#advice { margin: 6px 0 0; color: var(--text); }
+#mode { margin-top: 12px; }
+#reps { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; margin-top: 16px; max-height: 240px; overflow: auto; padding: 3px; }
+#reps button { min-width: 0; white-space: normal; background: var(--light-pink); text-align: left; padding: 16px; border: 1px solid transparent; border-radius: 18px; }
+#reps button[aria-pressed=true] { border-color: var(--green); background: var(--light-green); box-shadow: inset 0 0 0 1px var(--green); }
+#reps b { font-size: 20px; color: var(--green); }
+#reps .spread { flex-wrap: wrap; gap: 4px 8px; }
+#reps .spread+div { margin-top: 5px; }
+.foot { margin: 0; }
+label { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+footer { line-height: 1.8; margin: 20px 0; }
+.motion-links { display: grid; grid-template-columns: repeat(auto-fit,minmax(120px,1fr)); gap: 12px; margin: 20px 0; }
+.motion-links a { display: flex; align-items: center; justify-content: center; border-radius: 14px; padding: 15px 10px; background: var(--light-pink); color: var(--text); font-weight: bold; text-align: center; }
+.motion-links a:not(:first-child) { background: var(--light-green); }
+.motion-links a:hover { outline: 1px solid var(--green); }
+#error { color: var(--green); }
+#pair { display: flex; align-items: stretch; border: 1px solid #CBD8DF; border-radius: 18px; overflow: hidden; }
+#stage, #movie { flex: 1; min-width: 0; }
+/* Original-video modes intentionally keep dark letterboxing for the film. */
+#movie { background: #080f17; position: relative; display: flex; align-items: center; border-right: 1px solid var(--line); }
+#movie video { position: absolute; top: 0; left: 0; object-fit: contain; width: 100%; height: 100%; }
+#movie strong, #stamp { position: absolute; z-index: 1; color: #fff; background: #243e56e8; border-radius: 8px; padding: 5px 10px; font-size: 13px; pointer-events: none; }
+#movie strong { top: 12px; left: 12px; }
+#stamp { bottom: 11px; right: 12px; color: #fff; font: 13px ui-monospace,monospace; }
+#rail { margin-bottom: 14px; flex-wrap: wrap; color: var(--green); }
+#rail:not(:has(#totals:not(:empty), #swap:not([hidden]), #picker:not([hidden]), #message:not([hidden]))) { display: none; }
+#swap { display: flex; gap: 6px; }
+#pair.linked .divide, #pair.linked .ref { display: none; }
+.linked #stage { height: clamp(322px,34vw,465px); }
+.linked .hint { font-size: 11px; }
+#picker { background: var(--light-pink); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; cursor: pointer; font-weight: 600; }
+#message { color: #935100; font-size: 13px; }
+#totals { color: var(--muted); font-size: 14px; }
+#pair.ghost { display: block; position: relative; aspect-ratio: var(--ratio,16/9); max-height: 65vh; background: #080f17; }
+#pair.ghost #movie, #pair.ghost #stage { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; background: none; aspect-ratio: auto; border: none; }
+.ghost #stage { pointer-events: none; }
+.ghost :is(.hint,.legend,.divide) { display: none; }
+.ghost #badge { color: #fff; font-size: clamp(10px,1.2vw,14px); }
+#fade { white-space: nowrap; }
+#opacity { width: 110px; }
+#plane { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+#plane .spread { flex-wrap: wrap; font-size: 13px; }
+#joint-angles { height: auto; max-width: 680px; margin: 8px auto 0; cursor: default; touch-action: auto; }
+@media(max-width:740px) {
+    #pair { flex-direction: column; }
+    #movie { flex: auto; aspect-ratio: 16/9; }
+    #stage { flex: auto; }
+    .linked #stage { height: 260px; min-height: 260px; }
+    .legend { inset: 8px 0 auto; }
+    .hint { bottom: 5px; }
+}
+@media(max-width:600px) {
+    .motion-container { padding: 18px 12px; }
+    .panel, .rep-card, .assessment-card { padding: 18px 14px; }
+    h2 { font-size: 18px; }
+    .title { gap: 12px; margin-bottom: 14px; }
+    nav { width: 100%; }
+    nav button { padding: 8px 12px; }
+    .legend { font-size: 12px; }
+    .hint { font-size: 11px; }
+    #stage { height: 340px; }
+    .controls { padding-top: 12px; }
+    .assessment-stats { gap: 8px; }
+    .metric { padding: 18px 14px; }
+    .score { font-size: 34px; }
+    .stat { padding: 16px 5px; gap: 8px; font-size: 12px; }
+    .stat strong { font-size: 18px; }
+    #reps { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+    #reps button { padding: 12px 9px; }
+    #reps b { font-size: 16px; }
+    .tools button { padding: 7px 9px; }
+    .row { gap: 6px; }
+    .overlay .legend { gap: 12px; }
+}
+@media(max-width:540px) {
+    nav { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); width: 100%; }
+    #movie #badge { top: 4px; left: 4px; padding: 3px 6px; }
+    #plane { overflow-x: auto; }
+    #joint-angles { min-width: 460px; }
+}
+
+/* Embedded review uses the parent page's title and navigation.
+   Size the scene from frame width, not height, to avoid resize feedback. */
+.motion-embedded body { margin: 0; min-height: 0; background: transparent; }
+.motion-embedded .motion-container { max-width: none; padding: 0; display: flow-root; }
+.motion-embedded .motion-header, .motion-embedded .motion-links { display: none; }
+.motion-embedded #stage { height: clamp(340px,45vw,520px); }
+.motion-embedded .linked #stage { height: clamp(322px,34vw,465px); }
+.motion-embedded #pair.ghost { max-height: 520px; }
+.motion-embedded #pair.ghost #stage { height: 100%; min-height: 0; }
+@media(max-width:740px) {
+    .motion-embedded .linked #stage { height: 260px; min-height: 260px; }
+}
+@media(max-width:600px) {
+    .motion-embedded #stage { height: 340px; }
+}

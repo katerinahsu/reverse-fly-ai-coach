@@ -3,6 +3,25 @@
     const $ = id => document.getElementById(id);
     const input = $('video-file'), preview = $('video-preview'), drop = $('video-drop');
     const selected = $('video-selected'), status = $('video-status');
+    const stepButtons = document.querySelectorAll('.video-field-controls button[data-target]');
+    function setTrainingFieldsDisabled(disabled) {
+        ['video-sets','video-reps','video-weight','video-save'].forEach(id => $(id).disabled = disabled);
+        stepButtons.forEach(button => button.disabled = disabled);
+    }
+    stepButtons.forEach(button => button.addEventListener('click', () => {
+        const field = $(button.dataset.target);
+        if (field.disabled) return;
+        const min = Number(field.min), max = Number(field.max);
+        const delta = Number(button.dataset.change);
+        // Optional blank values remain blank until the user deliberately adjusts them.
+        const current = field.valueAsNumber;
+        const next = Number.isFinite(current) ? current + delta :
+            field.id === 'video-weight' ? Math.max(min, delta) : min;
+        const clamped = Math.max(min, Math.min(max, next));
+        field.value = String(field.id === 'video-weight' ? Math.round(clamped * 10) / 10 : Math.round(clamped));
+        field.dispatchEvent(new Event('input', {bubbles: true}));
+    }));
+
     const isRender = window.location.hostname.endsWith(".onrender.com");
     const maxMB = isRender ? 20 : 100;
     const maxBytes = maxMB * 1024 * 1024;
@@ -21,11 +40,63 @@
         return r.json();
     }).then(showCriteria).catch(() => {note.textContent = '無法讀取評分門檻，請重新整理。';});
     let uploadId, viewer, report, previewMotion;
-    $('watch-sync').onclick=()=>{viewer=window.open('/motion?id='+report,'_blank');
-        if(!viewer)message('請允許此網站開啟回放視窗。',true)};
-    window.addEventListener('message',e=>{
-        if(e.origin===location.origin && viewer && e.source===viewer && e.data==='source-'+report && activeFile)
-            viewer.postMessage({file:activeFile, motion:previewMotion},location.origin);
+    const watch = $('watch-sync'), replaySection = $('video-replay');
+    const replayHost = $('replay-frame-host'), replayStatus = $('replay-status');
+    let replayFrame = null;
+    function closeReplay(restoreFocus = false) {
+        viewer = null;
+        if (replayFrame) replayFrame.remove();
+        replayFrame = null;
+        replaySection.hidden = true;
+        replayStatus.hidden = true;
+        watch.setAttribute('aria-expanded', 'false');
+        if (restoreFocus && !watch.hidden) watch.focus();
+    }
+    watch.onclick = () => {
+        if (watch.hidden || !activeFile || !report) return;
+        if (replayFrame) {
+            replaySection.scrollIntoView({block:'start', behavior:'smooth'});
+            return;
+        }
+        preview.pause();
+        replaySection.hidden = false;
+        replayStatus.hidden = false;
+        replayStatus.textContent = '正在載入 3D 回放…';
+        const frame = document.createElement('iframe');
+        frame.className = 'video-replay-frame';
+        frame.title = '真人疊圖與 3D 回放';
+        frame.src = '/motion?id=' + encodeURIComponent(report) + '&embed=video';
+        frame.addEventListener('load', () => {
+            if (replayFrame !== frame) return;
+            try {
+                if (frame.contentWindow.location.pathname === '/motion') {
+                    replayStatus.hidden = true;
+                    return;
+                }
+            } catch (_) { /* Unexpected external navigation. */ }
+            viewer = null;
+            frame.remove();
+            replayFrame = null;
+            watch.setAttribute('aria-expanded', 'false');
+            replayStatus.textContent = '回放未能載入，請確認登入狀態後再試。';
+            replayStatus.hidden = false;
+        });
+        replayFrame = frame;
+        replayHost.append(frame);
+        viewer = frame.contentWindow;
+        watch.setAttribute('aria-expanded', 'true');
+        $('close-replay').focus({preventScroll:true});
+        replaySection.scrollIntoView({block:'start', behavior:'smooth'});
+    };
+    $('close-replay').onclick = () => closeReplay(true);
+    window.addEventListener('message', e => {
+        if (e.origin !== location.origin || !viewer || e.source !== viewer || !replayFrame) return;
+        if (e.data === 'source-' + report && activeFile) {
+            viewer.postMessage({file:activeFile, motion:previewMotion}, location.origin);
+        } else if (e.data?.type === 'video-replay-height' && Number.isFinite(e.data.height) && e.data.height >= 0) {
+            replayFrame.style.height = Math.max(64, Math.min(30000, Math.ceil(e.data.height) + 2)) + 'px';
+            replayStatus.hidden = true;
+        }
     });
     let objectURL = null, activeFile = null;
     function message(text, error = false) {
@@ -33,12 +104,13 @@
         status.dataset.error = String(error);
     }
     function clear() {
-        report = viewer = previewMotion = activeFile = null;
+        closeReplay();
+        report = previewMotion = activeFile = null;
         $('watch-sync').hidden=true;
         $('video-save').checked = false;
         $('open-report').hidden = true;
         results.hidden = true;
-        ['video-sets','video-reps','video-weight','video-save'].forEach(id => $(id).disabled = false);
+        setTrainingFieldsDisabled(false);
         submit.disabled = true;
         $('progress').textContent = '';
         preview.pause();
@@ -169,12 +241,16 @@
         for (const field of document.querySelectorAll('.video-fields input')) {
             if (!field.reportValidity()) return;
         }
+        closeReplay();
+        report = previewMotion = null;
+        watch.hidden = true;
+        $('open-report').hidden = true;
         const file = activeFile;
         const save = $('video-save').checked;
         const body = new FormData();
         body.append('video', file);
         submit.disabled = true;
-        ['video-sets','video-reps','video-weight','video-save'].forEach(id => $(id).disabled = true);
+        setTrainingFieldsDisabled(true);
         results.hidden = true;
         message('影片已選擇');
         progress.textContent = '正在逐幀分析，請稍候…';
@@ -209,7 +285,7 @@
                 progress.textContent += ' 已寫入歷史紀錄。';
             } else if (activeFile === file) {
                 submit.disabled = false;
-                ['video-sets','video-reps','video-weight','video-save'].forEach(id => $(id).disabled = false);
+                setTrainingFieldsDisabled(false);
             }
         }
     });

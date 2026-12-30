@@ -1,5 +1,17 @@
 import * as T from './three.module.min.js';
 const $=id=>document.getElementById(id);
+const embedded = window.parent !== window && new URLSearchParams(location.search).get('embed') === 'video';
+const replaySource = embedded ? window.parent : window.opener;
+if (embedded) {
+  document.documentElement.classList.add('motion-embedded');
+  const main = document.querySelector('.motion-container');
+  new ResizeObserver(() => {
+    replaySource.postMessage({
+      type: 'video-replay-height',
+      height: Math.ceil(main.getBoundingClientRect().height)
+    }, location.origin);
+  }).observe(main);
+}
 const V=(...x)=>new T.Vector3(...x);
 const Y=V(0,1,0), X=V(1,0,0), mid=(a,b)=>a.clone().lerp(b,.5);
 const shift=(a,b,d)=>a.clone().addScaledVector(b,d);
@@ -38,7 +50,7 @@ function compareJoints(actual,guide){
   ctx.font='14px sans-serif';
   for(const [i,label] of ['左水平外展','左肘內角','右水平外展','右肘內角'].entries()){
     const x=75+150*i,y=52;
-    ctx.fillStyle='#eef5ff';ctx.fillText(label,x,14);
+    ctx.fillStyle='#24384a';ctx.fillText(label,x,14);
     function ray(angle,radius,color,width){
       if(!Number.isFinite(angle))return;
       const rad=angle*Math.PI/180;
@@ -46,10 +58,10 @@ function compareJoints(actual,guide){
       ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
     }
     ray(0,34,'#91a6b8',1);
-    ray(g.angles[i],32,'#67efd0',5);
-    ray(a.angles[i],27,'#57aeff',2.5);
-    ctx.fillStyle='#79bfff';ctx.fillText(deg(a.angles[i]),x-31,76);
-    ctx.fillStyle='#67efd0';ctx.fillText(deg(g.angles[i]),x+31,76);
+    ray(g.angles[i],32,'#08765e',5);
+    ray(a.angles[i],27,'#265e95',2.5);
+    ctx.fillStyle='#265e95';ctx.fillText(deg(a.angles[i]),x-31,76);
+    ctx.fillStyle='#08765e';ctx.fillText(deg(g.angles[i]),x+31,76);
   }
 }
 function actor(scene,guide){
@@ -154,21 +166,21 @@ function actor(scene,guide){
     for(let i=idx;i<meshes.length;i++)meshes[i].visible=false;
   }};
 }
-// Only accept the file and motion from the same-origin tab that ran the analysis.
+// Only accept the file and motion from the same-origin page that ran the analysis.
 function receivePreview(){
   return new Promise((resolve,reject)=>{
     const expired=()=>reject(Error('預覽已結束，請回到影片分析頁重新開啟。'));
-    if(!window.opener)return expired();
+    if(!replaySource)return expired();
     const timer=setTimeout(()=>{window.removeEventListener('message',receive);expired()},10000);
     function receive(e){
-      if(e.source!==window.opener || e.origin!==location.origin ||
+      if(e.source!==replaySource || e.origin!==location.origin ||
          !(e.data?.file instanceof File) || !e.data?.motion?.clips?.length)return;
       clearTimeout(timer);
       window.removeEventListener('message',receive);
       resolve(e.data);
     }
     window.addEventListener('message',receive);
-    window.opener.postMessage('source-preview',location.origin);
+    replaySource.postMessage('source-preview',location.origin);
   });
 }
 async function start(){
@@ -193,13 +205,13 @@ async function start(){
   for(const [x,y,z,c,power] of [[2,4,2,0xfffaff,2],[-2,1,-2,0x99dfff,2.8]]){
     const l=new T.DirectionalLight(c,power);l.position.set(x,y,z);scene.add(l);
   }
-  const grid=new T.GridHelper(4,32,0x4b6e8a,0x44617c);
-  grid.position.y=-.812;grid.material.transparent=true;grid.material.opacity=.25;scene.add(grid);
+  const grid=new T.GridHelper(4,32,0x9eb6c6,0xc0d3df);
+  grid.position.y=-.812;grid.material.transparent=true;grid.material.opacity=.34;scene.add(grid);
   for(const rad of [.44,.46]){
-    const ring=new T.Mesh(new T.RingGeometry(rad,rad+.004,96),new T.MeshBasicMaterial({color:0x6c99b5,transparent:true,opacity:.5,side:T.DoubleSide}));
+    const ring=new T.Mesh(new T.RingGeometry(rad,rad+.004,96),new T.MeshBasicMaterial({color:0x8ca9bd,transparent:true,opacity:.5,side:T.DoubleSide}));
     ring.rotation.x=-Math.PI/2;ring.position.y=-.81;scene.add(ring);
   }
-  const shadow=new T.Mesh(new T.CircleGeometry(.39,64),new T.MeshBasicMaterial({color:0x020b1a,transparent:true,opacity:.46}));
+  const shadow=new T.Mesh(new T.CircleGeometry(.39,64),new T.MeshBasicMaterial({color:0x304f6d,transparent:true,opacity:.14}));
   shadow.rotation.x=-Math.PI/2;shadow.position.y=-.809;scene.add(shadow);
   let overlay=false,r,pos=0,playing=false,yaw=.35,pitch=.54,zoom=1,drag=null,last=0;
   const film=$('film');
@@ -504,9 +516,9 @@ async function start(){
       await attach(preview.file);
     }else if(data.file_hash){
       $('picker').hidden=false;$('totals').textContent='正在回放已儲存的 3D 動作。重選同一支影片即可疊圖，原片只在瀏覽器開啟。';
-      if(window.opener){
-        window.addEventListener('message',e=>{if(e.origin===location.origin&&e.source===window.opener&&e.data?.file instanceof File)attach(e.data.file)});
-        window.opener.postMessage('source-'+sid,location.origin);
+      if(replaySource){
+        window.addEventListener('message',e=>{if(e.origin===location.origin&&e.source===replaySource&&e.data?.file instanceof File)attach(e.data.file)});
+        replaySource.postMessage('source-'+sid,location.origin);
       }
     }else $('sync').hidden=true;
   }
